@@ -1,0 +1,3570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPACE VOCABULARY DEFENDER</title>
+<style>
+  :root {
+    --bg-deep: #050816;
+    --bg-panel: rgba(10, 18, 42, 0.86);
+    --bg-panel-2: rgba(16, 28, 62, 0.78);
+    --border-neon: rgba(0, 243, 255, 0.35);
+    --cyan: #00f3ff;
+    --blue: #00a8ff;
+    --purple: #9d4edd;
+    --magenta: #ff007f;
+    --gold: #ffd166;
+    --green: #00f5a0;
+    --red: #ff3b5c;
+    --text: #eef7ff;
+    --muted: #8ea9c9;
+    --radius: 14px;
+    --shadow: 0 12px 42px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 243, 255, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text);
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: rgba(5, 8, 22, 0.6); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(0, 243, 255, 0.35); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0, 243, 255, 0.65); }
+
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  /* Screen Manager */
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+  }
+
+  .screen.active {
+    display: flex;
+    animation: fadeIn 0.22s ease-out;
+  }
+
+  #screen-game.active {
+    justify-content: space-between;
+    padding: 14px 18px;
+    pointer-events: none;
+  }
+
+  #screen-game .hud-top,
+  #screen-game .hud-bottom {
+    pointer-events: auto;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Glassmorphism Panel */
+  .panel {
+    width: min(1080px, 96vw);
+    max-height: 92vh;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-neon);
+    border-radius: var(--radius);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+
+  .panel-md { width: min(760px, 95vw); }
+  .panel-sm { width: min(520px, 94vw); }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 1px solid rgba(0, 243, 255, 0.22);
+    padding-bottom: 12px;
+  }
+
+  .panel-title {
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), #bfefff, var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.14), rgba(157, 78, 221, 0.18));
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.45);
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.26), rgba(157, 78, 221, 0.3));
+  }
+
+  .btn:active { transform: translateY(0) scale(0.98); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #00c6ff, #7b2cbf);
+    border-color: var(--cyan);
+    color: #fff;
+    box-shadow: 0 0 22px rgba(0, 243, 255, 0.38);
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #00f3ff, #9d4edd);
+    box-shadow: 0 0 28px rgba(0, 243, 255, 0.7);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, rgba(255, 59, 92, 0.25), rgba(180, 20, 60, 0.35));
+    border-color: rgba(255, 59, 92, 0.65);
+  }
+  .btn-danger:hover {
+    border-color: var(--red);
+    box-shadow: 0 0 18px rgba(255, 59, 92, 0.55);
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, rgba(255, 209, 102, 0.24), rgba(255, 130, 0, 0.28));
+    border-color: rgba(255, 209, 102, 0.7);
+    color: var(--gold);
+  }
+  .btn-gold:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(255, 209, 102, 0.55);
+  }
+
+  .btn-sm { padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+  .btn-icon { padding: 6px 10px; font-size: 0.95rem; min-width: 36px; }
+
+  /* Form Inputs */
+  input[type="text"], input[type="number"], select, textarea {
+    background: rgba(5, 10, 28, 0.88);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 9px;
+    color: var(--text);
+    padding: 9px 12px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.3);
+  }
+
+  input[type="range"] {
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  /* Main Menu */
+  .menu-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    width: min(760px, 95vw);
+    padding: 20px;
+  }
+
+  .logo-title {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    letter-spacing: 3px;
+    line-height: 1.08;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #ffffff 0%, var(--cyan) 44%, var(--purple) 78%, var(--magenta) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgba(0, 243, 255, 0.38));
+    animation: floatY 3.8s ease-in-out infinite;
+  }
+
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+
+  .logo-sub {
+    color: var(--muted);
+    font-size: 0.92rem;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+  }
+
+  .pilot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: rgba(8, 16, 40, 0.78);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--cyan);
+    backdrop-filter: blur(8px);
+  }
+
+  .menu-spacer {
+    height: 115px;
+    pointer-events: none;
+  }
+
+  .menu-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    gap: 11px;
+    width: min(520px, 100%);
+  }
+
+  .menu-buttons .btn-start {
+    grid-column: 1 / -1;
+    font-size: 1.15rem;
+    padding: 15px 24px;
+  }
+
+  /* Grid & Flex Helpers */
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+  @media (max-width: 760px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .menu-buttons { grid-template-columns: 1fr; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-panel-2);
+    border: 1px solid rgba(0, 243, 255, 0.22);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card.selectable {
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  }
+
+  .card.selectable:hover {
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+
+  .card.selectable.selected {
+    border-color: var(--cyan);
+    background: rgba(0, 243, 255, 0.14);
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.3);
+  }
+
+  .stat-val {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--cyan);
+  }
+
+  .stat-label {
+    font-size: 0.76rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Tables */
+  .table-wrap {
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid rgba(0, 243, 255, 0.22);
+    border-radius: 10px;
+    background: rgba(4, 8, 22, 0.68);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th, td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(0, 243, 255, 0.12);
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: #091433;
+    color: var(--cyan);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    z-index: 2;
+  }
+
+  tr:hover td { background: rgba(0, 243, 255, 0.06); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 243, 255, 0.25);
+    background: rgba(5, 10, 28, 0.7);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: rgba(0, 243, 255, 0.18);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  /* Settings */
+  .setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(5, 10, 28, 0.58);
+    border: 1px solid rgba(0, 243, 255, 0.14);
+  }
+
+  .setting-info { display: flex; flex-direction: column; gap: 2px; }
+  .setting-name { font-weight: 700; font-size: 0.92rem; }
+  .setting-desc { font-size: 0.78rem; color: var(--muted); }
+
+  /* Gameplay HUD */
+  .hud-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(5, 10, 28, 0.72);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 12px;
+    padding: 8px 14px;
+    backdrop-filter: blur(8px);
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .hud-metric {
+    display: flex;
+    flex-direction: column;
+    min-width: 64px;
+  }
+
+  .hud-metric .lbl {
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .hud-metric .val {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--cyan);
+  }
+
+  .exp-bar-wrap {
+    width: 110px;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 3px;
+  }
+
+  .exp-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    transition: width 0.25s ease;
+  }
+
+  .hud-bottom {
+    width: min(760px, 96vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lock-status {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold);
+    min-height: 20px;
+    text-shadow: 0 0 10px rgba(255, 209, 102, 0.6);
+  }
+
+  .input-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(6, 12, 34, 0.86);
+    border: 2px solid rgba(0, 243, 255, 0.55);
+    border-radius: 14px;
+    padding: 6px 10px;
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.22);
+    backdrop-filter: blur(10px);
+  }
+
+  .input-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #fff;
+    padding: 6px 8px;
+    box-shadow: none !important;
+  }
+
+  .input-bar input::placeholder {
+    color: rgba(142, 169, 201, 0.55);
+    font-weight: 600;
+  }
+
+  .input-bar.input-shake {
+    animation: inputShake 0.34s cubic-bezier(.36,.07,.19,.97) both;
+    border-color: var(--red) !important;
+    box-shadow: 0 0 26px rgba(255, 59, 92, 0.65) !important;
+  }
+
+  @keyframes inputShake {
+    10%, 90% { transform: translateX(-4px); }
+    20%, 80% { transform: translateX(6px); }
+    30%, 50%, 70% { transform: translateX(-8px); }
+    40%, 60% { transform: translateX(8px); }
+  }
+
+  /* Badges & Tags */
+  .tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .tag-green { background: rgba(0, 245, 160, 0.16); color: var(--green); border: 1px solid rgba(0, 245, 160, 0.45); }
+  .tag-red { background: rgba(255, 59, 92, 0.16); color: var(--red); border: 1px solid rgba(255, 59, 92, 0.45); }
+  .tag-gold { background: rgba(255, 209, 102, 0.16); color: var(--gold); border: 1px solid rgba(255, 209, 102, 0.45); }
+  .tag-cyan { background: rgba(0, 243, 255, 0.16); color: var(--cyan); border: 1px solid rgba(0, 243, 255, 0.45); }
+
+  .rank-big {
+    font-size: 3.4rem;
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--gold), #ff8800, var(--magenta));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.45));
+  }
+
+  /* Toast & Modal */
+  #toastBox {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: rgba(8, 18, 44, 0.94);
+    border: 1px solid var(--cyan);
+    border-left: 4px solid var(--cyan);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  .toast.warn { border-color: var(--gold); border-left-color: var(--gold); }
+  .toast.err { border-color: var(--red); border-left-color: var(--red); }
+
+  #confirmModal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(2, 5, 15, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #confirmModal.active { display: flex; }
+
+  .ach-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(5, 10, 28, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    opacity: 0.55;
+  }
+
+  .ach-card.unlocked {
+    opacity: 1;
+    border-color: var(--gold);
+    background: rgba(255, 209, 102, 0.1);
+    box-shadow: 0 0 16px rgba(255, 209, 102, 0.2);
+  }
+
+  .ach-icon {
+    font-size: 1.8rem;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: rgba(0, 243, 255, 0.12);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="toastBox"></div>
+
+<!-- Custom Confirm Modal -->
+<div id="confirmModal">
+  <div class="panel panel-sm">
+    <div class="panel-header">
+      <div class="panel-title" id="confirmTitle">Xác nhận</div>
+    </div>
+    <p id="confirmMsg" style="color:var(--muted);line-height:1.5;"></p>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" id="confirmCancelBtn">Hủy</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<!-- 1. MAIN MENU -->
+<section id="screen-menu" class="screen active">
+  <div class="menu-hero">
+    <div class="pilot-pill" id="menuPilotBadge">PILOT: COMMANDER • LV.1 • RANK E</div>
+    <h1 class="logo-title">SPACE VOCABULARY<br>DEFENDER</h1>
+    <div class="logo-sub">Sci-Fi Arcade English–Vietnamese Trainer</div>
+    <div class="menu-spacer"></div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary btn-start" onclick="UI.show('difficulty')">🚀 START GAME</button>
+      <button class="btn" onclick="UI.show('vocab')">📚 VOCABULARY LIBRARY</button>
+      <button class="btn" onclick="UI.show('files')">📁 FILE MANAGER (.TXT)</button>
+      <button class="btn" onclick="UI.show('settings')">⚙️ SETTINGS</button>
+      <button class="btn" onclick="UI.show('ranking')">🏆 RANKING</button>
+      <button class="btn" onclick="UI.show('achievements')">🎖️ ACHIEVEMENTS</button>
+      <button class="btn" onclick="UI.show('profile')">👨‍🚀 PLAYER PROFILE</button>
+    </div>
+  </div>
+</section>
+
+<!-- 2. VOCABULARY MANAGER -->
+<section id="screen-vocab" class="screen">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">📚 Vocabulary Library</div>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" onclick="UI.show('difficulty')">🚀 Play Active Deck</button>
+        <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+      </div>
+    </div>
+
+    <div class="between">
+      <div class="row">
+        <label style="font-size:0.82rem;color:var(--muted);">Bộ từ vựng:</label>
+        <select id="deckSelect" onchange="VocabUI.selectDeck(this.value)"></select>
+        <button class="btn btn-sm" onclick="VocabUI.createNewDeck()">+ Bộ mới</button>
+        <button class="btn btn-sm btn-danger" onclick="VocabUI.deleteCurrentDeck()">Xóa bộ</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tabTableBtn" onclick="VocabUI.switchMode('table')">Bảng 2 cột</button>
+        <button class="tab-btn" id="tabBulkBtn" onclick="VocabUI.switchMode('bulk')">Nhập nhanh & Định dạng</button>
+      </div>
+    </div>
+
+    <!-- Table Mode -->
+    <div id="vocabTableMode" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="between">
+        <div class="row" style="flex:1;">
+          <input type="text" id="vocabSearch" placeholder="Tìm kiếm tiếng Anh hoặc tiếng Việt..." oninput="VocabUI.renderTable()" style="min-width:240px;flex:1;">
+          <label class="row" style="font-size:0.84rem;cursor:pointer;">
+            <input type="checkbox" id="filterMissingChk" onchange="VocabUI.renderTable()"> Chỉ hiện từ thiếu nghĩa
+          </label>
+        </div>
+        <div class="row">
+          <span class="tag tag-cyan" id="deckCountTag">0 từ</span>
+          <button class="btn btn-sm btn-gold" onclick="VocabUI.exportCurrentTxt()">💾 Xuất .TXT</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <input type="text" id="addEnInput" placeholder="English word / phrase..." style="flex:1;min-width:180px;">
+        <input type="text" id="addViInput" placeholder="Nghĩa tiếng Việt..." style="flex:1;min-width:180px;">
+        <button class="btn btn-primary btn-sm" onclick="VocabUI.addWordRow()">+ Thêm từ</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40%;">English</th>
+              <th style="width:40%;">Vietnamese Meaning</th>
+              <th style="width:20%;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="vocabTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bulk Quick Import Mode -->
+    <div id="vocabBulkMode" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="between">
+        <div class="row">
+          <label style="font-size:0.82rem;color:var(--muted);">Định dạng chữ tiếng Anh:</label>
+          <select id="bulkFormatSelect" onchange="VocabUI.updateBulkPreview()">
+            <option value="original">Original (Giữ nguyên)</option>
+            <option value="upper">UPPERCASE</option>
+            <option value="lower">lowercase</option>
+            <option value="capitalize">Capitalize</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-sm" onclick="VocabUI.applyBulkToDeck()">✅ Lưu vào bộ hiện tại</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:0.8rem;color:var(--muted);">Nhập mỗi cặp cách nhau bằng 1 dòng trống (Dòng 1: Anh, Dòng 2: Việt):</label>
+          <textarea id="bulkTextarea" rows="12" oninput="VocabUI.updateBulkPreview()" placeholder="hello&#10;Xin chào&#10;&#10;football&#10;Bóng đá"></textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:0.8rem;color:var(--cyan);">Preview trước khi lưu (<span id="bulkPreviewCount">0</span> từ):</label>
+          <div id="bulkPreviewBox" class="table-wrap" style="height:262px;padding:10px;font-size:0.86rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. FILE MANAGER -->
+<section id="screen-files" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title">📁 TXT File Manager</div>
+      <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+    </div>
+
+    <div class="card">
+      <div class="between">
+        <div>
+          <div style="font-weight:800;color:var(--cyan);">File System Access API (Lưu trực tiếp vào thư mục)</div>
+          <div style="font-size:0.82rem;color:var(--muted);" id="fsFolderStatus">Chưa chọn thư mục. Hỗ trợ Chrome/Edge Desktop.</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="FileMgr.pickFolder()">📂 Chọn thư mục</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn btn-sm" onclick="FileMgr.saveActiveToFolder()">💾 Lưu bộ hiện tại vào thư mục</button>
+        <button class="btn btn-sm" onclick="FileMgr.refreshFolderFiles()">🔄 Làm mới danh sách</button>
+      </div>
+      <div id="folderFilesList" class="table-wrap" style="max-height:180px;padding:8px;margin-top:6px;font-size:0.86rem;color:var(--muted);">
+        Chưa có file nào được liệt kê.
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;color:var(--gold);">Offline Fallback (Hoạt động trên mọi trình duyệt)</div>
+      <div style="font-size:0.82rem;color:var(--muted);">Nhập file .txt từ máy tính hoặc tải bộ từ vựng hiện tại xuống dưới dạng .txt (cách dòng trống giữa các cặp Anh–Việt).</div>
+      <div class="row" style="margin-top:6px;">
+        <input type="file" id="fallbackFileInput" accept=".txt" class="hidden" onchange="FileMgr.handleFallbackImport(event)">
+        <button class="btn btn-sm" onclick="document.getElementById('fallbackFileInput').click()">📥 Import file .TXT</button>
+        <button class="btn btn-gold btn-sm" onclick="VocabUI.exportCurrentTxt()">📤 Download bộ hiện tại (.TXT)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. GAME SETTINGS -->
+<section id="screen-settings" class="screen">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">⚙️ Game Settings</div>
+      <div class="row">
+        <button class="btn btn-sm btn-danger" onclick="UI.confirmResetData()">🗑️ Reset Data</button>
+        <button class="btn btn-sm" onclick="UI.closeSettings()">← Back</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="SettingsUI.tab('gameplay', this)">Gameplay</button>
+      <button class="tab-btn" onclick="SettingsUI.tab('vocab', this)">Vocabulary</button>
+      <button class="tab-btn" onclick="SettingsUI.tab('audio', this)">Audio & TTS</button>
+      <button class="tab-btn" onclick="SettingsUI.tab('visual', this)">Visuals</button>
+    </div>
+
+    <!-- Gameplay Settings -->
+    <div id="set-tab-gameplay" class="grid-2">
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Enemy Speed</span><span class="setting-desc">Tốc độ bay của UFO (<span id="val-enemySpeed">1.0</span>x)</span></div>
+        <input type="range" id="set-enemySpeed" min="0.5" max="2.5" step="0.1" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Spawn Rate</span><span class="setting-desc">Khoảng cách sinh UFO (<span id="val-spawnRate">2.4</span>s)</span></div>
+        <input type="range" id="set-spawnRate" min="0.8" max="4.5" step="0.1" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Max Enemies</span><span class="setting-desc">Số UFO tối đa trên màn hình (<span id="val-maxEnemies">5</span>)</span></div>
+        <input type="range" id="set-maxEnemies" min="2" max="10" step="1" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Initial Lives / Miss Limit</span><span class="setting-desc">Giới hạn số UFO được lọt qua (<span id="val-missLimit">10</span>)</span></div>
+        <input type="range" id="set-missLimit" min="3" max="20" step="1" oninput="SettingsUI.save()">
+      </div>
+    </div>
+
+    <!-- Vocabulary Settings -->
+    <div id="set-tab-vocab" class="grid-2 hidden">
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Case Sensitive</span><span class="setting-desc">Phân biệt chữ HOA / thường khi gõ.</span></div>
+        <input type="checkbox" id="set-caseSensitive" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Typo Tolerance</span><span class="setting-desc">Cho phép sai tối đa 1 ký tự với từ dài ≥ 5 chữ.</span></div>
+        <input type="checkbox" id="set-typoTolerance" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Random Vocabulary</span><span class="setting-desc">Xáo trộn thứ tự từ vựng (tắt để chạy tuần tự).</span></div>
+        <input type="checkbox" id="set-randomVocab" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Repeat Incorrect Words</span><span class="setting-desc">Ưu tiên xuất hiện lại những từ trả lời sai.</span></div>
+        <input type="checkbox" id="set-repeatIncorrect" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Show Meaning on UFO</span><span class="setting-desc">Hiển thị sẵn nghĩa tiếng Việt trên UFO đang bay (tắt để tạo bất ngờ khi bắn nổ).</span></div>
+        <input type="checkbox" id="set-showMeaningOnUfo" onchange="SettingsUI.save()">
+      </div>
+    </div>
+
+    <!-- Audio & TTS Settings -->
+    <div id="set-tab-audio" class="grid-2 hidden">
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Mute All Audio</span><span class="setting-desc">Tắt toàn bộ nhạc nền và hiệu ứng.</span></div>
+        <input type="checkbox" id="set-muteAll" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Music Volume</span><span class="setting-desc">Âm lượng nhạc nền (<span id="val-musicVol">35</span>%)</span></div>
+        <input type="range" id="set-musicVol" min="0" max="100" step="5" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">SFX Volume</span><span class="setting-desc">Âm lượng hiệu ứng chiến đấu (<span id="val-sfxVol">70</span>%)</span></div>
+        <input type="range" id="set-sfxVol" min="0" max="100" step="5" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Pronounce on Kill</span><span class="setting-desc">Phát âm tiếng Anh kèm Hologram dịch nghĩa ngay khi bắn nổ UFO.</span></div>
+        <input type="checkbox" id="set-pronounceOnKill" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Pronounce on Spawn</span><span class="setting-desc">Tự động phát âm khi UFO vừa xuất hiện.</span></div>
+        <input type="checkbox" id="set-pronounceOnSpawn" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Voice Selection (Offline TTS)</span><span class="setting-desc">Chọn giọng tiếng Anh thực tế trên thiết bị.</span></div>
+        <select id="set-ttsVoice" onchange="SettingsUI.save()" style="max-width:210px;"></select>
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Speech Speed</span><span class="setting-desc">Tốc độ đọc (<span id="val-ttsRate">1.0</span>x)</span></div>
+        <input type="range" id="set-ttsRate" min="0.6" max="1.6" step="0.1" oninput="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Speech Pitch & Test</span><span class="setting-desc">Cao độ (<span id="val-ttsPitch">1.0</span>)</span></div>
+        <div class="row">
+          <input type="range" id="set-ttsPitch" min="0.6" max="1.5" step="0.1" style="width:90px;" oninput="SettingsUI.save()">
+          <button class="btn btn-sm" onclick="TTSEngine.speak('Space Vocabulary Defender', true)">🔊 Test</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual Settings -->
+    <div id="set-tab-visual" class="grid-2 hidden">
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Screen Shake</span><span class="setting-desc">Rung màn hình khi bắn nổ UFO hoặc mất mạng.</span></div>
+        <input type="checkbox" id="set-screenShake" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">Particle & Lightning VFX</span><span class="setting-desc">Bật tia sét Plasma, mảnh vỡ kim loại và sóng xung kích.</span></div>
+        <input type="checkbox" id="set-particles" onchange="SettingsUI.save()">
+      </div>
+      <div class="setting-item">
+        <div class="setting-info"><span class="setting-name">FPS Display</span><span class="setting-desc">Hiển thị tốc độ khung hình trên HUD.</span></div>
+        <input type="checkbox" id="set-showFps" onchange="SettingsUI.save()">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. DIFFICULTY & MODE SELECTION -->
+<section id="screen-difficulty" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title">🚀 Mission Setup</div>
+      <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+    </div>
+
+    <div class="card">
+      <div class="between">
+        <div>
+          <div style="font-size:0.78rem;color:var(--muted);text-transform:uppercase;">Bộ từ vựng đang chọn</div>
+          <div style="font-size:1.1rem;font-weight:800;color:var(--cyan);" id="missionDeckName">Basic_English (12 từ)</div>
+        </div>
+        <button class="btn btn-sm" onclick="UI.show('vocab')">Đổi bộ từ</button>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;font-weight:700;">1. Chế độ học (Study Mode)</div>
+      <div class="grid-3">
+        <div class="card selectable selected" data-mode="en" onclick="MissionUI.selectMode('en', this)">
+          <div style="font-weight:800;color:var(--cyan);">ENGLISH MODE</div>
+          <div style="font-size:0.8rem;color:var(--muted);">UFO hiện từ tiếng Anh. Bắn nổ sẽ đọc tiếng Anh & chiếu Hologram nghĩa tiếng Việt.</div>
+        </div>
+        <div class="card selectable" data-mode="vi" onclick="MissionUI.selectMode('vi', this)">
+          <div style="font-weight:800;color:var(--gold);">VIETNAMESE REVERSE</div>
+          <div style="font-size:0.8rem;color:var(--muted);">UFO chỉ hiện nghĩa tiếng Việt. Tự nhớ & gõ tiếng Anh! Bắn nổ sẽ đọc & chiếu từ tiếng Anh.</div>
+        </div>
+        <div class="card selectable" data-mode="mixed" onclick="MissionUI.selectMode('mixed', this)">
+          <div style="font-weight:800;color:var(--purple);">MIXED MODE</div>
+          <div style="font-size:0.8rem;color:var(--muted);">Xen kẽ ngẫu nhiên cả English Mode và Vietnamese Reverse Mode.</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;font-weight:700;">2. Độ khó (Difficulty)</div>
+      <div class="grid-4">
+        <div class="card selectable" data-diff="easy" onclick="MissionUI.selectDiff('easy', this)">
+          <div style="font-weight:800;color:var(--green);">EASY</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Chậm • 3 UFO</div>
+        </div>
+        <div class="card selectable selected" data-diff="normal" onclick="MissionUI.selectDiff('normal', this)">
+          <div style="font-weight:800;color:var(--cyan);">NORMAL</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Vừa • 5 UFO</div>
+        </div>
+        <div class="card selectable" data-diff="hard" onclick="MissionUI.selectDiff('hard', this)">
+          <div style="font-weight:800;color:var(--gold);">HARD</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Nhanh • 7 UFO</div>
+        </div>
+        <div class="card selectable" data-diff="insane" onclick="MissionUI.selectDiff('insane', this)">
+          <div style="font-weight:800;color:var(--red);">INSANE</div>
+          <div style="font-size:0.76rem;color:var(--muted);">Siêu tốc • 9 UFO</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:flex-end;margin-top:4px;">
+      <button class="btn btn-primary" style="padding:14px 28px;font-size:1.05rem;" onclick="Game.start()">⚡ LAUNCH MISSION</button>
+    </div>
+  </div>
+</section>
+
+<!-- 6. GAMEPLAY HUD -->
+<section id="screen-game" class="screen">
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="hud-metric"><span class="lbl">SCORE</span><span class="val" id="hudScore">0</span></div>
+      <div class="hud-metric">
+        <span class="lbl">LV.<span id="hudLevel">1</span> EXP</span>
+        <div class="exp-bar-wrap"><div class="exp-bar-fill" id="hudExpFill"></div></div>
+      </div>
+      <div class="hud-metric"><span class="lbl">COMBO</span><span class="val" id="hudCombo" style="color:var(--gold);">x0</span></div>
+      <div class="hud-metric"><span class="lbl">LIVES</span><span class="val" id="hudLives" style="color:var(--green);">10</span></div>
+      <div class="hud-metric"><span class="lbl">MISS</span><span class="val" id="hudMiss" style="color:var(--red);">0/10</span></div>
+      <div class="hud-metric"><span class="lbl">DESTROYED</span><span class="val" id="hudDestroyed">0/0</span></div>
+      <div class="hud-metric"><span class="lbl">ACCURACY</span><span class="val" id="hudAcc">100%</span></div>
+      <div class="hud-metric hidden" id="hudFpsWrap"><span class="lbl">FPS</span><span class="val" id="hudFps">60</span></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-sm btn-gold" id="btnOverdrive" onclick="Game.triggerOverdrive()" title="Shift+Enter (Cần Combo ≥ 10)">⚡ OVERDRIVE</button>
+      <button class="btn btn-sm" onclick="Game.pause()">⏸ PAUSE</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="lock-status" id="hudLockStatus">Gõ từ tiếng Anh trên bất kỳ UFO nào và nhấn Enter để bắn!</div>
+    <div class="input-bar">
+      <input type="text" id="gameInput" autocomplete="off" spellcheck="false" placeholder="Nhập từ tiếng Anh + Enter...">
+      <button class="btn btn-sm" onclick="Game.useHint()" title="Phím Tab: Gợi ý chữ cái & phát âm">💡 HINT (Tab)</button>
+      <button class="btn btn-primary btn-sm" onclick="Game.submitInput()">FIRE ↵</button>
+    </div>
+  </div>
+</section>
+
+<!-- 7. PAUSE MENU -->
+<section id="screen-pause" class="screen">
+  <div class="panel panel-sm" style="text-align:center;">
+    <div class="panel-header" style="justify-content:center;">
+      <div class="panel-title">⏸ MISSION PAUSED</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-primary" onclick="Game.resume()">▶ RESUME</button>
+      <button class="btn" onclick="UI.openSettingsFromPause()">⚙️ SETTINGS</button>
+      <button class="btn" onclick="Game.start()">🔄 RESTART MISSION</button>
+      <button class="btn btn-danger" onclick="Game.abortToMenu()">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</section>
+
+<!-- 8 & 9. GAME OVER / VICTORY -->
+<section id="screen-gameover" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title" id="endTitle">💥 GAME OVER</div>
+      <span class="tag tag-gold hidden" id="endNewRecord">🏆 NEW RECORD!</span>
+    </div>
+
+    <div class="between" style="padding:8px 0;">
+      <div>
+        <div class="stat-label">FINAL RANK</div>
+        <div class="rank-big" id="endRank">A</div>
+        <div style="font-size:0.86rem;color:var(--cyan);font-weight:700;" id="endRankTitle">Ace Pilot</div>
+      </div>
+      <div class="grid-3" style="flex:1;margin-left:20px;">
+        <div class="card"><span class="stat-label">Total Score</span><span class="stat-val" id="endScore">0</span></div>
+        <div class="card"><span class="stat-label">EXP Earned</span><span class="stat-val" id="endExp" style="color:var(--purple);">+0</span></div>
+        <div class="card"><span class="stat-label">Accuracy</span><span class="stat-val" id="endAcc" style="color:var(--green);">0%</span></div>
+        <div class="card"><span class="stat-label">Destroyed</span><span class="stat-val" id="endDestroyed">0</span></div>
+        <div class="card"><span class="stat-label">Missed</span><span class="stat-val" id="endMissed" style="color:var(--red);">0</span></div>
+        <div class="card"><span class="stat-label">Max Combo</span><span class="stat-val" id="endCombo" style="color:var(--gold);">0</span></div>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:center;margin-top:6px;">
+      <button class="btn btn-primary" onclick="Game.start()">🔄 PLAY AGAIN</button>
+      <button class="btn btn-gold" onclick="UI.show('review')">📝 REVIEW MISTAKES</button>
+      <button class="btn" onclick="UI.show('vocab')">📚 CHANGE VOCABULARY</button>
+      <button class="btn" onclick="UI.show('menu')">🏠 MAIN MENU</button>
+    </div>
+  </div>
+</section>
+
+<!-- 10. RANKING -->
+<section id="screen-ranking" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title">🏆 Galactic Ranking System</div>
+      <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+    </div>
+    <div class="grid-4" id="rankTiersGrid"></div>
+    <div class="card">
+      <div style="font-weight:800;color:var(--cyan);margin-bottom:6px;">Lịch sử trận đấu gần đây</div>
+      <div class="table-wrap" style="max-height:220px;">
+        <table>
+          <thead><tr><th>Ngày</th><th>Bộ từ</th><th>Score</th><th>Accuracy</th><th>Rank</th></tr></thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. ACHIEVEMENTS -->
+<section id="screen-achievements" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title">🎖️ Achievements</div>
+      <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+    </div>
+    <div class="grid-2" id="achievementsGrid"></div>
+  </div>
+</section>
+
+<!-- 12. PLAYER PROFILE -->
+<section id="screen-profile" class="screen">
+  <div class="panel panel-md">
+    <div class="panel-header">
+      <div class="panel-title">👨‍🚀 Pilot Profile</div>
+      <button class="btn btn-sm" onclick="UI.show('menu')">← Main Menu</button>
+    </div>
+    <div class="row">
+      <label style="color:var(--muted);font-size:0.86rem;">Tên phi công:</label>
+      <input type="text" id="profileNameInput" maxlength="20">
+      <button class="btn btn-primary btn-sm" onclick="ProfileUI.saveName()">Lưu tên</button>
+    </div>
+    <div class="grid-3">
+      <div class="card"><span class="stat-label">Pilot Level</span><span class="stat-val" id="profLevel">1</span></div>
+      <div class="card"><span class="stat-label">Highest Rank</span><span class="stat-val" id="profRank" style="color:var(--gold);">E</span></div>
+      <div class="card"><span class="stat-label">Highest Score</span><span class="stat-val" id="profHighScore">0</span></div>
+      <div class="card"><span class="stat-label">Total EXP</span><span class="stat-val" id="profExp" style="color:var(--purple);">0</span></div>
+      <div class="card"><span class="stat-label">Words Destroyed</span><span class="stat-val" id="profDestroyed" style="color:var(--green);">0</span></div>
+      <div class="card"><span class="stat-label">Highest Combo</span><span class="stat-val" id="profCombo" style="color:var(--gold);">0</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 13. VOCABULARY REVIEW -->
+<section id="screen-review" class="screen">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">📝 Vocabulary Review</div>
+      <div class="row">
+        <button class="btn btn-primary btn-sm" onclick="ReviewUI.practiceUnmastered()">⚡ Practice Unmastered Words</button>
+        <button class="btn btn-sm" onclick="UI.show('gameover')">← Back to Summary</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="ReviewUI.filter('all', this)">Tất cả</button>
+      <button class="tab-btn" onclick="ReviewUI.filter('unmastered', this)">Chưa thuộc</button>
+      <button class="tab-btn" onclick="ReviewUI.filter('wrong', this)">Nhập sai</button>
+      <button class="tab-btn" onclick="ReviewUI.filter('missed', this)">Bỏ lỡ</button>
+      <button class="tab-btn" onclick="ReviewUI.filter('correct', this)">Đã thuộc</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>English</th><th>Vietnamese</th><th>Trạng thái</th><th>Phát âm</th></tr></thead>
+        <tbody id="reviewTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ==========================================================================
+   1. STORAGE & DEFAULT DATA
+   ========================================================================== */
+const Storage = (() => {
+  const KEY = 'svd_save_v3';
+
+  const DEFAULT_DECKS = {
+    Basic_English: [
+      { en: 'hello', vi: 'Xin chào' },
+      { en: 'football', vi: 'Bóng đá' },
+      { en: 'computer', vi: 'Máy tính' },
+      { en: 'beautiful', vi: 'Xinh đẹp' },
+      { en: 'environment', vi: 'Môi trường' },
+      { en: 'universe', vi: 'Vũ trụ' },
+      { en: 'knowledge', vi: 'Kiến thức' },
+      { en: 'adventure', vi: 'Cuộc phiêu lưu' },
+      { en: 'strategy', vi: 'Chiến lược' },
+      { en: 'victory', vi: 'Chiến thắng' },
+      { en: 'galaxy', vi: 'Thiên hà' },
+      { en: 'energy', vi: 'Năng lượng' }
+    ],
+    Computer_Science: [
+      { en: 'algorithm', vi: 'Thuật toán' },
+      { en: 'database', vi: 'Cơ sở dữ liệu' },
+      { en: 'compiler', vi: 'Trình biên dịch' },
+      { en: 'encryption', vi: 'Mã hóa' },
+      { en: 'interface', vi: 'Giao diện' },
+      { en: 'network', vi: 'Mạng máy tính' },
+      { en: 'variable', vi: 'Biến số' },
+      { en: 'function', vi: 'Hàm xử lý' },
+      { en: 'framework', vi: 'Khung phát triển' },
+      { en: 'debugging', vi: 'Gỡ lỗi' }
+    ],
+    Daily_Conversation: [
+      { en: 'good morning', vi: 'Chào buổi sáng' },
+      { en: 'thank you', vi: 'Cảm ơn bạn' },
+      { en: 'excuse me', vi: 'Xin lỗi làm phiền' },
+      { en: 'see you later', vi: 'Hẹn gặp lại' },
+      { en: 'how are you', vi: 'Bạn khỏe không' },
+      { en: 'no problem', vi: 'Không có gì' },
+      { en: 'good luck', vi: 'Chúc may mắn' },
+      { en: 'take care', vi: 'Bảo trọng nhé' }
+    ]
+  };
+
+  const DEFAULT_STATE = {
+    profile: {
+      name: 'COMMANDER',
+      level: 1,
+      exp: 0,
+      highScore: 0,
+      highCombo: 0,
+      totalDestroyed: 0,
+      bestRank: 'E'
+    },
+    settings: {
+      enemySpeed: 1.0,
+      spawnRate: 2.4,
+      maxEnemies: 5,
+      missLimit: 10,
+      caseSensitive: false,
+      typoTolerance: false,
+      randomVocab: true,
+      repeatIncorrect: true,
+      showMeaningOnUfo: false,
+      muteAll: false,
+      musicVol: 35,
+      sfxVol: 70,
+      pronounceOnKill: true,
+      pronounceOnSpawn: false,
+      ttsVoice: '',
+      ttsRate: 1.0,
+      ttsPitch: 1.0,
+      screenShake: true,
+      particles: true,
+      showFps: false
+    },
+    decks: JSON.parse(JSON.stringify(DEFAULT_DECKS)),
+    activeDeck: 'Basic_English',
+    achievements: {},
+    history: []
+  };
+
+  let state = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const parsed = JSON.parse(raw);
+      return {
+        ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+        ...parsed,
+        profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+        settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+        decks: parsed.decks && Object.keys(parsed.decks).length ? parsed.decks : JSON.parse(JSON.stringify(DEFAULT_DECKS))
+      };
+    } catch {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function reset() {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    save();
+  }
+
+  return {
+    get: () => state,
+    save,
+    reset
+  };
+})();
+
+/* ==========================================================================
+   2. RANK & ACHIEVEMENT DEFINITIONS
+   ========================================================================== */
+const RANKS = [
+  { id: 'E', title: 'Recruit', min: 0 },
+  { id: 'D', title: 'Cadet', min: 400 },
+  { id: 'C', title: 'Pilot', min: 900 },
+  { id: 'B', title: 'Elite Pilot', min: 1600 },
+  { id: 'A', title: 'Ace Pilot', min: 2500 },
+  { id: 'S', title: 'Space Guardian', min: 3800 },
+  { id: 'SS', title: 'Galaxy Hero', min: 5500 },
+  { id: 'SSS', title: 'Galactic Legend', min: 7500 }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first_kill', icon: '🎯', name: 'First Kill', desc: 'Tiêu diệt đĩa bay đầu tiên.' },
+  { id: 'combo_10', icon: '⚡', name: 'Overdrive Ready', desc: 'Đạt chuỗi Combo 10 liên tiếp.' },
+  { id: 'combo_20', icon: '🔥', name: 'Combo Master', desc: 'Đạt chuỗi Combo 20 liên tiếp.' },
+  { id: 'word_100', icon: '📚', name: 'Word Master', desc: 'Tiêu diệt tổng cộng 100 từ vựng.' },
+  { id: 'perfect_pilot', icon: '💎', name: 'Perfect Pilot', desc: 'Hoàn thành màn chơi với 100% độ chính xác.' },
+  { id: 'survivor', icon: '🛡️', name: 'Survivor', desc: 'Hoàn thành màn chơi không để lọt UFO nào.' },
+  { id: 'reverse_ace', icon: '🧠', name: 'Memory Ace', desc: 'Chiến thắng chế độ Vietnamese Reverse.' },
+  { id: 'legend', icon: '👑', name: 'Galactic Legend', desc: 'Đạt hạng S trở lên trong một trận đấu.' }
+];
+
+function computeRank(score, acc, missed) {
+  const effective = score * (0.6 + 0.4 * (acc / 100)) - missed * 120;
+  let res = RANKS[0];
+  for (const r of RANKS) {
+    if (effective >= r.min) res = r;
+  }
+  return res;
+}
+
+/* ==========================================================================
+   3. WEB AUDIO API SYNTHESIZER (100% OFFLINE)
+   ========================================================================== */
+const AudioEngine = (() => {
+  let ctx = null;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function init() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+  }
+
+  function vol(type) {
+    const s = Storage.get().settings;
+    if (s.muteAll) return 0;
+    return (type === 'music' ? s.musicVol : s.sfxVol) / 100;
+  }
+
+  function tone(freq, dur, type = 'sine', gainVal = 0.2, slideTo = null) {
+    const v = vol('sfx') * gainVal;
+    if (!v) return;
+    init();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+    g.gain.setValueAtTime(v, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function playLaser(combo) {
+    const base = 760 + Math.min(combo * 22, 420);
+    tone(base, 0.16, 'sawtooth', 0.22, 180);
+    tone(base * 1.5, 0.1, 'triangle', 0.14, 320);
+  }
+
+  function playExplosion() {
+    tone(140, 0.32, 'sawtooth', 0.28, 28);
+    tone(90, 0.24, 'square', 0.18, 22);
+  }
+
+  function playWrong() {
+    tone(210, 0.14, 'sawtooth', 0.22, 120);
+    setTimeout(() => tone(150, 0.16, 'sawtooth', 0.2, 90), 80);
+  }
+
+  function playWarning() {
+    tone(520, 0.12, 'square', 0.2, 340);
+  }
+
+  function playLevelUp() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.24), i * 85));
+  }
+
+  function playOverdrive() {
+    tone(240, 0.45, 'sawtooth', 0.25, 980);
+  }
+
+  function playTypingTick(len) {
+    const f = 520 + Math.min(len * 42, 480);
+    tone(f, 0.045, 'triangle', 0.11, f * 1.15);
+  }
+
+  function playEMP() {
+    tone(480, 0.42, 'sine', 0.28, 70);
+    tone(960, 0.32, 'triangle', 0.16, 140);
+  }
+
+  function startBGM() {
+    if (bgmTimer) return;
+    const notes = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+    bgmTimer = setInterval(() => {
+      const v = vol('music') * 0.12;
+      if (!v || !ctx || ctx.state !== 'running') return;
+      const f = notes[bgmStep % notes.length];
+      bgmStep++;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      g.gain.setValueAtTime(v, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }, 260);
+  }
+
+  function stopBGM() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  }
+
+  return { init, playLaser, playExplosion, playWrong, playWarning, playLevelUp, playOverdrive, playTypingTick, playEMP, startBGM, stopBGM };
+})();
+
+/* ==========================================================================
+   4. OFFLINE TEXT-TO-SPEECH ENGINE (WEB SPEECH API)
+   ========================================================================== */
+const TTSEngine = (() => {
+  let voices = [];
+  let speakingUntil = 0;
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const all = speechSynthesis.getVoices();
+    voices = all.filter(v => /^en/i.test(v.lang));
+    if (!voices.length) voices = all;
+    const sel = document.getElementById('set-ttsVoice');
+    if (sel) {
+      const cur = Storage.get().settings.ttsVoice;
+      sel.innerHTML = `<option value="">Auto English Voice</option>` +
+        voices.map(v => `<option value="${v.name}" ${v.name === cur ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function speak(text, priority = false) {
+    const s = Storage.get().settings;
+    if (s.muteAll || !text || !('speechSynthesis' in window)) return;
+    if (!priority && Date.now() < speakingUntil) return;
+    try {
+      if (priority) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = s.ttsRate || 1.0;
+      u.pitch = s.ttsPitch || 1.0;
+      u.volume = 1.0;
+      if (s.ttsVoice) {
+        const found = voices.find(v => v.name === s.ttsVoice);
+        if (found) u.voice = found;
+      } else if (voices.length) {
+        u.voice = voices[0];
+      }
+      speakingUntil = Date.now() + Math.max(700, text.length * 75);
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  function isSpeaking() {
+    return Date.now() < speakingUntil || (('speechSynthesis' in window) && speechSynthesis.speaking);
+  }
+
+  return { loadVoices, speak, isSpeaking };
+})();
+
+/* ==========================================================================
+   5. VOCABULARY PARSER, UI & FILE MANAGER
+   ========================================================================== */
+const VocabUI = (() => {
+  function formatEnglish(str, fmt) {
+    const t = str.trim();
+    if (fmt === 'upper') return t.toUpperCase();
+    if (fmt === 'lower') return t.toLowerCase();
+    if (fmt === 'capitalize') return t.replace(/\b\w/g, c => c.toUpperCase());
+    return t;
+  }
+
+  function parseBilingualTxt(raw, fmt = 'original') {
+    const blocks = raw.replace(/\r/g, '').split(/\n\s*\n/);
+    const list = [];
+    for (const b of blocks) {
+      const lines = b.split('\n').map(l => l.trim()).filter(Boolean);
+      if (!lines.length) continue;
+      const en = formatEnglish(lines[0], fmt);
+      const vi = lines.slice(1).join(' / ') || '';
+      list.push({ en, vi });
+    }
+    return list;
+  }
+
+  function toBilingualTxt(list) {
+    return list.map(item => `${item.en}\n${item.vi || ''}`.trim()).join('\n\n');
+  }
+
+  function renderDeckSelector() {
+    const st = Storage.get();
+    const sel = document.getElementById('deckSelect');
+    sel.innerHTML = Object.keys(st.decks).map(name =>
+      `<option value="${name}" ${name === st.activeDeck ? 'selected' : ''}>${name} (${st.decks[name].length})</option>`
+    ).join('');
+    renderTable();
+  }
+
+  function selectDeck(name) {
+    const st = Storage.get();
+    st.activeDeck = name;
+    Storage.save();
+    renderTable();
+    MissionUI.updateDeckLabel();
+  }
+
+  function createNewDeck() {
+    const st = Storage.get();
+    const base = 'Custom_Deck_';
+    let i = 1;
+    while (st.decks[base + i]) i++;
+    const name = base + i;
+    st.decks[name] = [{ en: 'starship', vi: 'Phi thuyền' }];
+    st.activeDeck = name;
+    Storage.save();
+    renderDeckSelector();
+    UI.toast(`Đã tạo bộ từ mới: ${name}`);
+  }
+
+  function deleteCurrentDeck() {
+    const st = Storage.get();
+    const keys = Object.keys(st.decks);
+    if (keys.length <= 1) return UI.toast('Cần giữ lại ít nhất 1 bộ từ vựng!', 'warn');
+    const name = st.activeDeck;
+    UI.confirm('Xóa bộ từ vựng', `Bạn có chắc muốn xóa bộ "${name}"?`, () => {
+      delete st.decks[name];
+      st.activeDeck = Object.keys(st.decks)[0];
+      Storage.save();
+      renderDeckSelector();
+      UI.toast(`Đã xóa bộ ${name}`);
+    });
+  }
+
+  function renderTable() {
+    const st = Storage.get();
+    const list = st.decks[st.activeDeck] || [];
+    const q = (document.getElementById('vocabSearch').value || '').toLowerCase();
+    const onlyMissing = document.getElementById('filterMissingChk').checked;
+    document.getElementById('deckCountTag').textContent = `${list.length} từ`;
+
+    const tbody = document.getElementById('vocabTableBody');
+    const rows = [];
+    list.forEach((item, idx) => {
+      if (onlyMissing && item.vi.trim()) return;
+      if (q && !item.en.toLowerCase().includes(q) && !item.vi.toLowerCase().includes(q)) return;
+      rows.push(`
+        <tr>
+          <td><input type="text" value="${escapeHtml(item.en)}" onchange="VocabUI.editWord(${idx}, 'en', this.value)" style="width:100%;"></td>
+          <td><input type="text" value="${escapeHtml(item.vi)}" placeholder="(Chưa có nghĩa)" onchange="VocabUI.editWord(${idx}, 'vi', this.value)" style="width:100%;"></td>
+          <td>
+            <div class="row">
+              <button class="btn btn-icon btn-sm" onclick="TTSEngine.speak('${escapeJs(item.en)}', true)" title="Phát âm">🔊</button>
+              <button class="btn btn-icon btn-sm btn-danger" onclick="VocabUI.deleteWord(${idx})" title="Xóa">✕</button>
+            </div>
+          </td>
+        </tr>
+      `);
+    });
+    tbody.innerHTML = rows.join('') || `<tr><td colspan="3" style="text-align:center;color:var(--muted);">Không có từ vựng nào khớp bộ lọc.</td></tr>`;
+  }
+
+  function addWordRow() {
+    const enEl = document.getElementById('addEnInput');
+    const viEl = document.getElementById('addViInput');
+    const en = enEl.value.trim();
+    const vi = viEl.value.trim();
+    if (!en) return UI.toast('Vui lòng nhập từ tiếng Anh!', 'warn');
+    const st = Storage.get();
+    st.decks[st.activeDeck].push({ en, vi });
+    Storage.save();
+    enEl.value = '';
+    viEl.value = '';
+    renderDeckSelector();
+  }
+
+  function editWord(idx, field, val) {
+    const st = Storage.get();
+    st.decks[st.activeDeck][idx][field] = val.trim();
+    Storage.save();
+  }
+
+  function deleteWord(idx) {
+    const st = Storage.get();
+    st.decks[st.activeDeck].splice(idx, 1);
+    Storage.save();
+    renderDeckSelector();
+  }
+
+  function switchMode(mode) {
+    const isTable = mode === 'table';
+    document.getElementById('vocabTableMode').classList.toggle('hidden', !isTable);
+    document.getElementById('vocabBulkMode').classList.toggle('hidden', isTable);
+    document.getElementById('tabTableBtn').classList.toggle('active', isTable);
+    document.getElementById('tabBulkBtn').classList.toggle('active', !isTable);
+    if (!isTable) {
+      const st = Storage.get();
+      document.getElementById('bulkTextarea').value = toBilingualTxt(st.decks[st.activeDeck] || []);
+      updateBulkPreview();
+    }
+  }
+
+  function updateBulkPreview() {
+    const raw = document.getElementById('bulkTextarea').value;
+    const fmt = document.getElementById('bulkFormatSelect').value;
+    const parsed = parseBilingualTxt(raw, fmt);
+    document.getElementById('bulkPreviewCount').textContent = parsed.length;
+    document.getElementById('bulkPreviewBox').innerHTML = parsed.map(p =>
+      `<div style="padding:5px 0;border-bottom:1px solid rgba(0,243,255,0.12);"><strong style="color:var(--cyan);">${escapeHtml(p.en)}</strong> <span style="color:var(--muted);">— ${escapeHtml(p.vi || '(Trống)')}</span></div>`
+    ).join('') || '<div style="color:var(--muted);">Chưa có dữ liệu...</div>';
+  }
+
+  function applyBulkToDeck() {
+    const raw = document.getElementById('bulkTextarea').value;
+    const fmt = document.getElementById('bulkFormatSelect').value;
+    const parsed = parseBilingualTxt(raw, fmt);
+    if (!parsed.length) return UI.toast('Danh sách trống!', 'warn');
+    const st = Storage.get();
+    st.decks[st.activeDeck] = parsed;
+    Storage.save();
+    switchMode('table');
+    renderDeckSelector();
+    UI.toast(`Đã cập nhật ${parsed.length} từ vào bộ ${st.activeDeck}!`);
+  }
+
+  function exportCurrentTxt() {
+    const st = Storage.get();
+    const txt = toBilingualTxt(st.decks[st.activeDeck] || []);
+    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${st.activeDeck}.txt`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    UI.toast(`Đã tải xuống ${st.activeDeck}.txt`);
+  }
+
+  return {
+    parseBilingualTxt, toBilingualTxt, renderDeckSelector, selectDeck,
+    createNewDeck, deleteCurrentDeck, renderTable, addWordRow, editWord,
+    deleteWord, switchMode, updateBulkPreview, applyBulkToDeck, exportCurrentTxt
+  };
+})();
+
+const FileMgr = (() => {
+  let dirHandle = null;
+
+  async function pickFolder() {
+    if (!window.showDirectoryPicker) {
+      return UI.toast('Trình duyệt không hỗ trợ File System Access API. Hãy dùng Offline Fallback bên dưới!', 'warn');
+    }
+    try {
+      dirHandle = await window.showDirectoryPicker();
+      document.getElementById('fsFolderStatus').textContent = `Đã kết nối thư mục: ${dirHandle.name}`;
+      await refreshFolderFiles();
+      UI.toast(`Đã chọn thư mục ${dirHandle.name}`);
+    } catch {}
+  }
+
+  async function refreshFolderFiles() {
+    if (!dirHandle) return;
+    const box = document.getElementById('folderFilesList');
+    const items = [];
+    for await (const entry of dirHandle.values()) {
+      if (entry.kind === 'file' && entry.name.endsWith('.txt')) {
+        items.push(entry.name);
+      }
+    }
+    if (!items.length) {
+      box.innerHTML = 'Thư mục chưa có file .txt nào.';
+      return;
+    }
+    box.innerHTML = items.map(name => `
+      <div class="between" style="padding:6px 4px;border-bottom:1px solid rgba(0,243,255,0.12);">
+        <span style="color:var(--text);">📄 ${escapeHtml(name)}</span>
+        <button class="btn btn-sm" onclick="FileMgr.loadFromFolder('${escapeJs(name)}')">Mở bộ này</button>
+      </div>
+    `).join('');
+  }
+
+  async function saveActiveToFolder() {
+    if (!dirHandle) return UI.toast('Hãy chọn thư mục trước!', 'warn');
+    try {
+      const st = Storage.get();
+      const fileName = `${st.activeDeck}.txt`;
+      const fh = await dirHandle.getFileHandle(fileName, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(VocabUI.toBilingualTxt(st.decks[st.activeDeck] || []));
+      await writable.close();
+      await refreshFolderFiles();
+      UI.toast(`Đã lưu ${fileName} vào thư mục ${dirHandle.name}!`);
+    } catch (e) {
+      UI.toast('Lỗi khi ghi file: ' + e.message, 'err');
+    }
+  }
+
+  async function loadFromFolder(fileName) {
+    if (!dirHandle) return;
+    try {
+      const fh = await dirHandle.getFileHandle(fileName);
+      const file = await fh.getFile();
+      const text = await file.text();
+      const parsed = VocabUI.parseBilingualTxt(text);
+      const deckName = fileName.replace(/\.txt$/i, '');
+      const st = Storage.get();
+      st.decks[deckName] = parsed;
+      st.activeDeck = deckName;
+      Storage.save();
+      UI.toast(`Đã nạp ${parsed.length} từ từ ${fileName}`);
+      UI.show('vocab');
+    } catch (e) {
+      UI.toast('Không thể đọc file!', 'err');
+    }
+  }
+
+  function handleFallbackImport(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = VocabUI.parseBilingualTxt(reader.result || '');
+      if (!parsed.length) return UI.toast('File .txt không có từ vựng hợp lệ!', 'warn');
+      const deckName = file.name.replace(/\.txt$/i, '');
+      const st = Storage.get();
+      st.decks[deckName] = parsed;
+      st.activeDeck = deckName;
+      Storage.save();
+      UI.toast(`Đã import ${parsed.length} từ vào bộ ${deckName}`);
+      UI.show('vocab');
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  }
+
+  return { pickFolder, refreshFolderFiles, saveActiveToFolder, loadFromFolder, handleFallbackImport };
+})();
+
+/* ==========================================================================
+   6. SETTINGS, MISSION, PROFILE & REVIEW UI
+   ========================================================================== */
+const SettingsUI = (() => {
+  function loadToForm() {
+    const s = Storage.get().settings;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+    setVal('set-enemySpeed', s.enemySpeed); document.getElementById('val-enemySpeed').textContent = s.enemySpeed;
+    setVal('set-spawnRate', s.spawnRate); document.getElementById('val-spawnRate').textContent = s.spawnRate;
+    setVal('set-maxEnemies', s.maxEnemies); document.getElementById('val-maxEnemies').textContent = s.maxEnemies;
+    setVal('set-missLimit', s.missLimit); document.getElementById('val-missLimit').textContent = s.missLimit;
+
+    setChk('set-caseSensitive', s.caseSensitive);
+    setChk('set-typoTolerance', s.typoTolerance);
+    setChk('set-randomVocab', s.randomVocab);
+    setChk('set-repeatIncorrect', s.repeatIncorrect);
+    setChk('set-showMeaningOnUfo', s.showMeaningOnUfo);
+
+    setChk('set-muteAll', s.muteAll);
+    setVal('set-musicVol', s.musicVol); document.getElementById('val-musicVol').textContent = s.musicVol;
+    setVal('set-sfxVol', s.sfxVol); document.getElementById('val-sfxVol').textContent = s.sfxVol;
+    setChk('set-pronounceOnKill', s.pronounceOnKill);
+    setChk('set-pronounceOnSpawn', s.pronounceOnSpawn);
+    setVal('set-ttsRate', s.ttsRate); document.getElementById('val-ttsRate').textContent = s.ttsRate;
+    setVal('set-ttsPitch', s.ttsPitch); document.getElementById('val-ttsPitch').textContent = s.ttsPitch;
+    TTSEngine.loadVoices();
+
+    setChk('set-screenShake', s.screenShake);
+    setChk('set-particles', s.particles);
+    setChk('set-showFps', s.showFps);
+  }
+
+  function save() {
+    const s = Storage.get().settings;
+    s.enemySpeed = parseFloat(document.getElementById('set-enemySpeed').value);
+    s.spawnRate = parseFloat(document.getElementById('set-spawnRate').value);
+    s.maxEnemies = parseInt(document.getElementById('set-maxEnemies').value, 10);
+    s.missLimit = parseInt(document.getElementById('set-missLimit').value, 10);
+
+    s.caseSensitive = document.getElementById('set-caseSensitive').checked;
+    s.typoTolerance = document.getElementById('set-typoTolerance').checked;
+    s.randomVocab = document.getElementById('set-randomVocab').checked;
+    s.repeatIncorrect = document.getElementById('set-repeatIncorrect').checked;
+    s.showMeaningOnUfo = document.getElementById('set-showMeaningOnUfo').checked;
+
+    s.muteAll = document.getElementById('set-muteAll').checked;
+    s.musicVol = parseInt(document.getElementById('set-musicVol').value, 10);
+    s.sfxVol = parseInt(document.getElementById('set-sfxVol').value, 10);
+    s.pronounceOnKill = document.getElementById('set-pronounceOnKill').checked;
+    s.pronounceOnSpawn = document.getElementById('set-pronounceOnSpawn').checked;
+    s.ttsVoice = document.getElementById('set-ttsVoice').value;
+    s.ttsRate = parseFloat(document.getElementById('set-ttsRate').value);
+    s.ttsPitch = parseFloat(document.getElementById('set-ttsPitch').value);
+
+    s.screenShake = document.getElementById('set-screenShake').checked;
+    s.particles = document.getElementById('set-particles').checked;
+    s.showFps = document.getElementById('set-showFps').checked;
+
+    Storage.save();
+    loadToForm();
+  }
+
+  function tab(name, btn) {
+    ['gameplay', 'vocab', 'audio', 'visual'].forEach(t => {
+      document.getElementById('set-tab-' + t).classList.toggle('hidden', t !== name);
+    });
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  return { loadToForm, save, tab };
+})();
+
+const MissionUI = (() => {
+  let mode = 'en';
+  let diff = 'normal';
+
+  function selectMode(m, el) {
+    mode = m;
+    el.parentElement.querySelectorAll('.selectable').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function selectDiff(d, el) {
+    diff = d;
+    el.parentElement.querySelectorAll('.selectable').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    const s = Storage.get().settings;
+    if (d === 'easy') { s.enemySpeed = 0.7; s.spawnRate = 3.0; s.maxEnemies = 3; }
+    if (d === 'normal') { s.enemySpeed = 1.0; s.spawnRate = 2.4; s.maxEnemies = 5; }
+    if (d === 'hard') { s.enemySpeed = 1.4; s.spawnRate = 1.7; s.maxEnemies = 7; }
+    if (d === 'insane') { s.enemySpeed = 1.9; s.spawnRate = 1.2; s.maxEnemies = 9; }
+    Storage.save();
+  }
+
+  function updateDeckLabel() {
+    const st = Storage.get();
+    const list = st.decks[st.activeDeck] || [];
+    document.getElementById('missionDeckName').textContent = `${st.activeDeck} (${list.length} từ)`;
+  }
+
+  return { getMode: () => mode, getDiff: () => diff, selectMode, selectDiff, updateDeckLabel };
+})();
+
+const ProfileUI = (() => {
+  function render() {
+    const p = Storage.get().profile;
+    document.getElementById('profileNameInput').value = p.name;
+    document.getElementById('profLevel').textContent = p.level;
+    document.getElementById('profRank').textContent = p.bestRank;
+    document.getElementById('profHighScore').textContent = p.highScore.toLocaleString();
+    document.getElementById('profExp').textContent = p.exp.toLocaleString();
+    document.getElementById('profDestroyed').textContent = p.totalDestroyed;
+    document.getElementById('profCombo').textContent = p.highCombo;
+    document.getElementById('menuPilotBadge').textContent = `PILOT: ${p.name} • LV.${p.level} • RANK ${p.bestRank}`;
+  }
+
+  function saveName() {
+    const val = document.getElementById('profileNameInput').value.trim();
+    if (!val) return;
+    Storage.get().profile.name = val.toUpperCase();
+    Storage.save();
+    render();
+    UI.toast('Đã cập nhật tên phi công!');
+  }
+
+  return { render, saveName };
+})();
+
+const ReviewUI = (() => {
+  let currentFilter = 'all';
+
+  function render() {
+    const log = Game.getMatchLog();
+    const tbody = document.getElementById('reviewTableBody');
+    const filtered = log.filter(item => {
+      if (currentFilter === 'all') return true;
+      if (currentFilter === 'unmastered') return item.status !== 'correct';
+      return item.status === currentFilter;
+    });
+    tbody.innerHTML = filtered.map(item => {
+      const tagClass = item.status === 'correct' ? 'tag-green' : item.status === 'wrong' ? 'tag-gold' : 'tag-red';
+      const label = item.status === 'correct' ? 'Correct' : item.status === 'wrong' ? 'Wrong' : 'Missed';
+      return `
+        <tr>
+          <td style="font-weight:800;color:var(--cyan);">${escapeHtml(item.en)}</td>
+          <td>${escapeHtml(item.vi || '—')}</td>
+          <td><span class="tag ${tagClass}">${label}</span></td>
+          <td><button class="btn btn-sm btn-icon" onclick="TTSEngine.speak('${escapeJs(item.en)}', true)">🔊</button></td>
+        </tr>
+      `;
+    }).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">Không có từ nào trong mục này.</td></tr>`;
+  }
+
+  function filter(f, btn) {
+    currentFilter = f;
+    btn.parentElement.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function practiceUnmastered() {
+    const unmastered = Game.getMatchLog().filter(i => i.status !== 'correct');
+    if (!unmastered.length) return UI.toast('Bạn đã thuộc tất cả các từ trong trận này!', 'warn');
+    Game.start(unmastered.map(i => ({ en: i.en, vi: i.vi })));
+  }
+
+  return { render, filter, practiceUnmastered };
+})();
+
+/* ==========================================================================
+   7. CANVAS 2D GAMEPLAY & HIGH-INVESTMENT VFX ENGINE
+   ========================================================================== */
+const Game = (() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth, H = window.innerHeight;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Background Parallax Entities
+  const stars = Array.from({ length: 160 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    z: Math.random() * 2.5 + 0.5,
+    r: Math.random() * 1.6 + 0.4,
+    tw: Math.random() * Math.PI * 2
+  }));
+
+  const nebulae = [
+    { x: 0.25, y: 0.3, r: 280, color: 'rgba(157, 78, 221, 0.14)' },
+    { x: 0.78, y: 0.65, r: 340, color: 'rgba(0, 243, 255, 0.11)' },
+    { x: 0.55, y: 0.2, r: 220, color: 'rgba(255, 0, 127, 0.09)' }
+  ];
+
+  const asteroids = Array.from({ length: 10 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 10 + Math.random() * 18,
+    vx: -(12 + Math.random() * 24),
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.8
+  }));
+
+  const spaceDust = Array.from({ length: 55 }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 1 + Math.random() * 2.2,
+    vx: -(6 + Math.random() * 16),
+    vy: (Math.random() - 0.5) * 8,
+    alpha: 0.15 + Math.random() * 0.35
+  }));
+
+  let shootingStars = [];
+  let planetAngle = 0;
+
+  // Game State
+  let running = false;
+  let paused = false;
+  let hitStop = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let damageFlash = 0;
+  let overdriveTimer = 0;
+  let currentWarp = 1.0;
+  let nebulaStormTimer = 0;
+  let chromaticTimer = 0;
+  let chromaticOrigin = { x: W / 2, y: H / 2, color: '#00f3ff' };
+  let barrierBreachTimer = 0;
+  let barrierCracks = [];
+
+  let score = 0, combo = 0, maxCombo = 0;
+  let lives = 10, missed = 0, missLimit = 10;
+  let destroyed = 0, totalWords = 0;
+  let attempts = 0, correctAttempts = 0;
+  let sessionExp = 0;
+  let spawnTimer = 0;
+  let lastTypedLen = 0;
+
+  let queue = [];
+  let ufos = [];
+  let lasers = [];
+  let particles = [];
+  let shockwaves = [];
+  let lightnings = [];
+  let holograms = [];
+  let popups = [];
+  let ambientLights = [];
+  let chargeSparks = [];
+  let dissolveParticles = [];
+  let smokePuffs = [];
+  let empRings = [];
+  let matchLog = [];
+
+  const ship = { x: 110, y: H / 2, targetY: H / 2, recoil: 0, muzzleFlash: 0, chargeLevel: 0, droneDeploy: 0 };
+
+  // UFO Types
+  const UFO_TYPES = [
+    { name: 'Scout', color: '#00f3ff', speedMul: 1.0, radius: 26, pts: 100 },
+    { name: 'Interceptor', color: '#ff007f', speedMul: 1.32, radius: 24, pts: 140 },
+    { name: 'Heavy', color: '#9d4edd', speedMul: 0.78, radius: 32, pts: 160 },
+    { name: 'Quantum', color: '#ffd166', speedMul: 1.12, radius: 28, pts: 220 }
+  ];
+
+  function start(customList = null) {
+    AudioEngine.init();
+    AudioEngine.startBGM();
+    const st = Storage.get();
+    const deck = customList || st.decks[st.activeDeck] || [];
+    if (!deck.length) return UI.toast('Bộ từ vựng đang trống!', 'warn');
+
+    queue = deck.map(d => ({ ...d }));
+    if (st.settings.randomVocab) {
+      for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+      }
+    }
+
+    score = 0; combo = 0; maxCombo = 0;
+    missLimit = st.settings.missLimit;
+    lives = missLimit; missed = 0;
+    destroyed = 0; totalWords = queue.length;
+    attempts = 0; correctAttempts = 0; sessionExp = 0;
+    spawnTimer = 0.4;
+    overdriveTimer = 0;
+    currentWarp = 1.0;
+    nebulaStormTimer = 0;
+    chromaticTimer = 0;
+    barrierBreachTimer = 0;
+    barrierCracks = [];
+    lastTypedLen = 0;
+    ship.chargeLevel = 0;
+    ship.droneDeploy = 0;
+    ufos = []; lasers = []; particles = []; shockwaves = []; lightnings = []; holograms = []; popups = [];
+    ambientLights = []; chargeSparks = []; dissolveParticles = []; smokePuffs = []; empRings = [];
+    matchLog = [];
+
+    running = true;
+    paused = false;
+    UI.show('game');
+    updateHUD();
+    const inp = document.getElementById('gameInput');
+    inp.value = '';
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function pause() {
+    if (!running || paused) return;
+    paused = true;
+    UI.show('pause');
+  }
+
+  function resume() {
+    if (!running) return;
+    paused = false;
+    UI.show('game');
+    document.getElementById('gameInput').focus();
+  }
+
+  function abortToMenu() {
+    running = false;
+    paused = false;
+    AudioEngine.stopBGM();
+    UI.show('menu');
+  }
+
+  function spawnUFO() {
+    if (!queue.length) return;
+    const st = Storage.get();
+    if (ufos.length >= st.settings.maxEnemies) return;
+
+    const item = queue.shift();
+    const type = UFO_TYPES[Math.floor(Math.random() * UFO_TYPES.length)];
+    const mode = MissionUI.getMode();
+    const ufoMode = mode === 'mixed' ? (Math.random() < 0.5 ? 'en' : 'vi') : mode;
+
+    // Pick non-overlapping Y lane
+    let y = 120 + Math.random() * (H - 280);
+    for (let tries = 0; tries < 10; tries++) {
+      const cand = 120 + Math.random() * (H - 280);
+      if (ufos.every(u => Math.abs(u.y - cand) > 78)) { y = cand; break; }
+    }
+
+    const ufo = {
+      id: Math.random().toString(36).slice(2),
+      en: item.en,
+      vi: item.vi || item.en,
+      mode: ufoMode,
+      x: W + 60,
+      y,
+      baseY: y,
+      phase: Math.random() * Math.PI * 2,
+      vx: (58 + Math.random() * 22) * st.settings.enemySpeed * type.speedMul,
+      type,
+      hintLevel: 0,
+      stunTimer: 0,
+      shieldAngle: Math.random() * Math.PI * 2,
+      trail: []
+    };
+    ufos.push(ufo);
+
+    if (st.settings.pronounceOnSpawn) {
+      TTSEngine.speak(ufo.en, false);
+    }
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = Math.min(
+          dp[i - 1][j] + 1,
+          dp[i][j - 1] + 1,
+          dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+        );
+      }
+    }
+    return dp[m][n];
+  }
+
+  function getLockedUFO(typed) {
+    if (!typed) return null;
+    const s = Storage.get().settings;
+    const norm = str => s.caseSensitive ? str.trim() : str.trim().toLowerCase();
+    const t = norm(typed);
+    // Exact match first
+    let match = ufos.find(u => norm(u.en) === t);
+    if (match) return match;
+    // Prefix match closest to left
+    const prefixes = ufos.filter(u => norm(u.en).startsWith(t)).sort((a, b) => a.x - b.x);
+    return prefixes[0] || null;
+  }
+
+  function onTypingInput() {
+    if (!running || paused) return;
+    const val = document.getElementById('gameInput').value.trim();
+    const len = val.length;
+    if (len > lastTypedLen) {
+      const locked = getLockedUFO(val);
+      if (locked) {
+        ship.chargeLevel = Math.min(1, ship.chargeLevel + 0.22);
+        AudioEngine.playTypingTick(len);
+        if (Storage.get().settings.particles) {
+          for (let i = 0; i < 4; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 34 + Math.random() * 28;
+            chargeSparks.push({
+              x: ship.x + 42 + Math.cos(ang) * dist,
+              y: ship.y + Math.sin(ang) * dist,
+              color: getComboColor(combo),
+              life: 0.24,
+              maxLife: 0.24
+            });
+          }
+        }
+      }
+    }
+    lastTypedLen = len;
+  }
+
+  function addAmbientLight(x, y, color, radius = 260, dur = 0.35) {
+    ambientLights.push({ x, y, color, radius, life: dur, maxLife: dur });
+  }
+
+  function triggerEMP() {
+    AudioEngine.playEMP();
+    empRings.push({ x: ship.x + 20, y: ship.y, r: 16, maxR: Math.max(W, H) * 0.9, life: 0.65, maxLife: 0.65 });
+    addAmbientLight(ship.x + 20, ship.y, '#00f3ff', 420, 0.45);
+    ufos.forEach(u => {
+      u.x = Math.min(W - 40, u.x + 45);
+      u.stunTimer = 0.5;
+    });
+    popups.push({ x: ship.x + 80, y: ship.y - 45, text: '⚡ EMP SHOCKWAVE!', color: '#00f3ff', life: 1.1 });
+  }
+
+  function submitInput() {
+    if (!running || paused) return;
+    const inp = document.getElementById('gameInput');
+    const raw = inp.value.trim();
+    if (!raw) return;
+
+    attempts++;
+    const s = Storage.get().settings;
+    const norm = str => s.caseSensitive ? str.trim() : str.trim().toLowerCase();
+    const t = norm(raw);
+
+    let target = ufos.find(u => norm(u.en) === t);
+    if (!target && s.typoTolerance && t.length >= 5) {
+      target = ufos.find(u => levenshtein(norm(u.en), t) <= 1);
+    }
+
+    if (target) {
+      correctAttempts++;
+      destroyUFO(target);
+      inp.value = '';
+      lastTypedLen = 0;
+    } else {
+      combo = 0;
+      ship.chargeLevel = 0;
+      AudioEngine.playWrong();
+      shake(0.18, 5);
+      // Overheat / Jammed CSS shake & cannon sparks/smoke
+      const bar = document.querySelector('.input-bar');
+      if (bar) {
+        bar.classList.remove('input-shake');
+        void bar.offsetWidth;
+        bar.classList.add('input-shake');
+        setTimeout(() => bar.classList.remove('input-shake'), 380);
+      }
+      if (s.particles) {
+        for (let i = 0; i < 10; i++) {
+          const ang = (Math.random() - 0.5) * 1.4;
+          const spd = 60 + Math.random() * 140;
+          particles.push({
+            x: ship.x + 42, y: ship.y,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            size: 2 + Math.random() * 2.5, color: '#ff3b5c', kind: 'spark',
+            rot: 0, vrot: 0, life: 0.32, maxLife: 0.32
+          });
+        }
+        for (let i = 0; i < 6; i++) {
+          smokePuffs.push({
+            x: ship.x + 38 + (Math.random() - 0.5) * 8,
+            y: ship.y + (Math.random() - 0.5) * 8,
+            vx: 15 + Math.random() * 25, vy: -(20 + Math.random() * 35),
+            r: 5 + Math.random() * 6, life: 0.7, maxLife: 0.7
+          });
+        }
+      }
+      // Log wrong on closest UFO
+      if (ufos.length) {
+        const front = [...ufos].sort((a, b) => a.x - b.x)[0];
+        recordLog(front, 'wrong');
+        if (s.repeatIncorrect && queue.length < 40) {
+          queue.push({ en: front.en, vi: front.vi });
+          totalWords++;
+        }
+      }
+      popups.push({ x: ship.x + 60, y: ship.y - 30, text: 'OVERHEAT!', color: '#ff3b5c', life: 0.85 });
+      inp.value = '';
+      lastTypedLen = 0;
+    }
+    updateHUD();
+  }
+
+  function getComboColor(c) {
+    if (c >= 15) return '#ff007f';
+    if (c >= 10) return '#ffd166';
+    if (c >= 5) return '#9d4edd';
+    return '#00f3ff';
+  }
+
+  function destroyUFO(ufo) {
+    const idx = ufos.indexOf(ufo);
+    if (idx !== -1) ufos.splice(idx, 1);
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    destroyed++;
+
+    const bonus = combo >= 10 ? 150 : combo >= 5 ? 50 : 0;
+    const pts = ufo.type.pts + bonus;
+    score += pts;
+    sessionExp += 25 + Math.min(combo * 3, 45);
+    recordLog(ufo, 'correct');
+
+    const s = Storage.get().settings;
+    const color = getComboColor(combo);
+
+    // Ship aim & recoil
+    ship.targetY = ufo.y;
+    ship.recoil = 18;
+    ship.muzzleFlash = 0.18;
+    ship.chargeLevel = 0;
+    hitStop = 0.025;
+
+    // EMP Shockwave at Combo milestones (5, 10, 15, 20...)
+    if (combo > 0 && combo % 5 === 0) {
+      triggerEMP();
+    }
+    // Nebula Storm at major Combo milestones (10, 20...)
+    if (combo > 0 && combo % 10 === 0) {
+      nebulaStormTimer = 2.6;
+    }
+
+    // Plasma Railgun Laser + Ambient Light
+    lasers.push({ x1: ship.x + 42, y1: ship.y, x2: ufo.x, y2: ufo.y, color, life: 0.28, maxLife: 0.28, width: 10 });
+    addAmbientLight(ship.x + 42, ship.y, color, 200, 0.25);
+    addAmbientLight(ufo.x, ufo.y, color, 340, 0.38);
+
+    // Wingman Drones Synchronized Secondary Lasers
+    if (ship.droneDeploy > 0.5) {
+      const nowMs = performance.now();
+      const d1y = ship.y - 46 + Math.sin(nowMs * 0.006) * 5;
+      const d2y = ship.y + 46 + Math.cos(nowMs * 0.006) * 5;
+      lasers.push({ x1: ship.x - 4, y1: d1y, x2: ufo.x, y2: ufo.y, color: '#00f3ff', life: 0.22, maxLife: 0.22, width: 4.5 });
+      lasers.push({ x1: ship.x - 4, y1: d2y, x2: ufo.x, y2: ufo.y, color: '#00f3ff', life: 0.22, maxLife: 0.22, width: 4.5 });
+    }
+
+    // Chromatic Aberration for Heavy, Quantum, or High Combo
+    if (ufo.type.name === 'Heavy' || ufo.type.name === 'Quantum' || combo >= 10) {
+      chromaticTimer = 0.18;
+      chromaticOrigin = { x: ufo.x, y: ufo.y, color };
+    }
+
+    // Multi-layer Explosion VFX
+    if (s.particles) {
+      shockwaves.push({ x: ufo.x, y: ufo.y, r: 8, maxR: 92, color, life: 0.42, maxLife: 0.42 });
+      shockwaves.push({ x: ufo.x, y: ufo.y, r: 4, maxR: 54, color: '#ffffff', life: 0.25, maxLife: 0.25 });
+
+      // Heavy Cruiser Hex Shield Shatter
+      if (ufo.type.name === 'Heavy') {
+        for (let h = 0; h < 12; h++) {
+          const ang = (Math.PI * 2 * h) / 12;
+          const spd = 120 + Math.random() * 140;
+          particles.push({
+            x: ufo.x + Math.cos(ang) * 32, y: ufo.y + Math.sin(ang) * 32,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            size: 5 + Math.random() * 3, color: '#c77dff', kind: 'hex',
+            rot: ang, vrot: (Math.random() - 0.5) * 12, life: 0.75, maxLife: 0.75
+          });
+        }
+      }
+
+      // Branching Plasma Lightning
+      for (let b = 0; b < 5; b++) {
+        const ang = (Math.PI * 2 * b) / 5 + Math.random() * 0.6;
+        const ptsArr = [{ x: ufo.x, y: ufo.y }];
+        let cx = ufo.x, cy = ufo.y;
+        for (let seg = 0; seg < 4; seg++) {
+          cx += Math.cos(ang + (Math.random() - 0.5) * 0.9) * (14 + Math.random() * 14);
+          cy += Math.sin(ang + (Math.random() - 0.5) * 0.9) * (14 + Math.random() * 14);
+          ptsArr.push({ x: cx, y: cy });
+        }
+        lightnings.push({ pts: ptsArr, color, life: 0.26, maxLife: 0.26 });
+      }
+
+      // Sparks, metallic debris & data hexagons
+      for (let i = 0; i < 34; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 240;
+        particles.push({
+          x: ufo.x, y: ufo.y,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          size: 2 + Math.random() * 4,
+          color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? color : ufo.type.color),
+          kind: i % 5 === 0 ? 'hex' : (i % 4 === 0 ? 'debris' : 'spark'),
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 10,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9
+        });
+      }
+    }
+
+    // Kill-Triggered Hologram Translation Card + TTS Pronunciation
+    const mainText = ufo.mode === 'en' ? ufo.vi : ufo.en.toUpperCase();
+    const subText = ufo.mode === 'en' ? ufo.en.toUpperCase() : ufo.vi;
+    const holoX = Math.min(Math.max(ufo.x, 195), W - 195);
+    const holoY = Math.min(Math.max(ufo.y, 120), H - 150);
+    holograms.push({
+      x: holoX,
+      y: holoY,
+      mainText,
+      subText,
+      color,
+      life: 2.35,
+      maxLife: 2.35
+    });
+
+    // Digital Dissolve -> Hologram Convergence particles
+    if (s.particles) {
+      const chars = ufo.en.toUpperCase().split('');
+      chars.forEach((ch, ci) => {
+        const startX = ufo.x + (ci - chars.length / 2) * 11;
+        const startY = ufo.y - ufo.type.radius - 18;
+        dissolveParticles.push({
+          x: startX, y: startY,
+          tx: holoX + (Math.random() - 0.5) * 40, ty: holoY + (Math.random() - 0.5) * 16,
+          vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160,
+          ch, color, life: 0.42, maxLife: 0.42
+        });
+      });
+    }
+
+    popups.push({ x: ufo.x, y: ufo.y - 42, text: `+${pts}${combo >= 5 ? ` (x${combo})` : ''}`, color, life: 1.0 });
+
+    AudioEngine.playLaser(combo);
+    AudioEngine.playExplosion();
+    shake(0.22, combo >= 10 ? 10 : 6);
+
+    if (s.pronounceOnKill) {
+      TTSEngine.speak(ufo.en, true);
+    }
+
+    // Check Victory
+    if (!queue.length && !ufos.length) {
+      setTimeout(() => endGame(true), 950);
+    }
+  }
+
+  function useHint() {
+    if (!running || paused || !ufos.length) return;
+    const front = [...ufos].sort((a, b) => a.x - b.x)[0];
+    front.hintLevel = Math.min(front.hintLevel + 1, front.en.length);
+    TTSEngine.speak(front.en, true);
+    const revealed = front.en.slice(0, front.hintLevel) + '•'.repeat(Math.max(0, front.en.length - front.hintLevel));
+    popups.push({ x: front.x, y: front.y - 38, text: `HINT: ${revealed}`, color: '#ffd166', life: 1.4 });
+  }
+
+  function triggerOverdrive() {
+    if (!running || paused) return;
+    if (combo < 10) return UI.toast('Cần đạt Combo ≥ 10 để kích hoạt Overdrive!', 'warn');
+    overdriveTimer = 5.0;
+    AudioEngine.playOverdrive();
+    UI.toast('⚡ OVERDRIVE BULLET-TIME ACTIVATED!');
+  }
+
+  function recordLog(ufo, status) {
+    const existing = matchLog.find(m => m.en === ufo.en);
+    if (existing) {
+      if (existing.status !== 'correct') existing.status = status;
+    } else {
+      matchLog.push({ en: ufo.en, vi: ufo.vi, status });
+    }
+  }
+
+  function shake(dur, mag) {
+    if (!Storage.get().settings.screenShake) return;
+    shakeTime = Math.max(shakeTime, dur);
+    shakeMag = Math.max(shakeMag, mag);
+  }
+
+  function endGame(victory) {
+    running = false;
+    paused = false;
+    AudioEngine.stopBGM();
+
+    const acc = attempts ? Math.round((correctAttempts / attempts) * 100) : 100;
+    const rank = computeRank(score, acc, missed);
+    const st = Storage.get();
+    const p = st.profile;
+
+    const isNewRecord = score > p.highScore;
+    if (isNewRecord) p.highScore = score;
+    if (maxCombo > p.highCombo) p.highCombo = maxCombo;
+    p.totalDestroyed += destroyed;
+    p.exp += sessionExp;
+
+    // Level up formula
+    while (p.exp >= p.level * 500) {
+      p.level++;
+      nebulaStormTimer = 3.0;
+      AudioEngine.playLevelUp();
+    }
+
+    const rankIdx = RANKS.findIndex(r => r.id === rank.id);
+    const bestIdx = RANKS.findIndex(r => r.id === p.bestRank);
+    if (rankIdx > bestIdx) p.bestRank = rank.id;
+
+    // Unlock Achievements
+    const unlock = id => { if (!st.achievements[id]) st.achievements[id] = true; };
+    if (p.totalDestroyed >= 1) unlock('first_kill');
+    if (maxCombo >= 10) unlock('combo_10');
+    if (maxCombo >= 20) unlock('combo_20');
+    if (p.totalDestroyed >= 100) unlock('word_100');
+    if (victory && acc === 100 && destroyed > 0) unlock('perfect_pilot');
+    if (victory && missed === 0) unlock('survivor');
+    if (victory && MissionUI.getMode() === 'vi') unlock('reverse_ace');
+    if (rankIdx >= 5) unlock('legend');
+
+    st.history.unshift({
+      date: new Date().toLocaleDateString('vi-VN'),
+      deck: st.activeDeck,
+      score,
+      acc,
+      rank: rank.id
+    });
+    if (st.history.length > 20) st.history.pop();
+    Storage.save();
+
+    document.getElementById('endTitle').textContent = victory ? '🏆 MISSION VICTORY!' : '💥 GAME OVER';
+    document.getElementById('endNewRecord').classList.toggle('hidden', !isNewRecord);
+    document.getElementById('endRank').textContent = rank.id;
+    document.getElementById('endRankTitle').textContent = rank.title;
+    document.getElementById('endScore').textContent = score.toLocaleString();
+    document.getElementById('endExp').textContent = `+${sessionExp}`;
+    document.getElementById('endAcc').textContent = `${acc}%`;
+    document.getElementById('endDestroyed').textContent = destroyed;
+    document.getElementById('endMissed').textContent = missed;
+    document.getElementById('endCombo').textContent = maxCombo;
+
+    ProfileUI.render();
+    UI.show('gameover');
+  }
+
+  function updateHUD() {
+    const p = Storage.get().profile;
+    const s = Storage.get().settings;
+    document.getElementById('hudScore').textContent = score.toLocaleString();
+    document.getElementById('hudLevel').textContent = p.level;
+    const expPct = Math.min(100, ((p.exp + sessionExp) % (p.level * 500)) / (p.level * 500) * 100);
+    document.getElementById('hudExpFill').style.width = expPct + '%';
+    document.getElementById('hudCombo').textContent = `x${combo}`;
+    document.getElementById('hudLives').textContent = lives;
+    document.getElementById('hudMiss').textContent = `${missed}/${missLimit}`;
+    document.getElementById('hudDestroyed').textContent = `${destroyed}/${totalWords}`;
+    const acc = attempts ? Math.round((correctAttempts / attempts) * 100) : 100;
+    document.getElementById('hudAcc').textContent = `${acc}%`;
+    document.getElementById('hudFpsWrap').classList.toggle('hidden', !s.showFps);
+    document.getElementById('btnOverdrive').style.opacity = combo >= 10 ? '1' : '0.45';
+  }
+
+  // Drawing Helpers
+  function drawSpaceship(x, y, scale = 1, auraColor = null) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Combo Aura
+    if (auraColor) {
+      const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, 56);
+      grad.addColorStop(0, auraColor + '44');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Animated Plasma Thruster
+    const flame = 22 + Math.sin(performance.now() * 0.03) * 9;
+    const fGrad = ctx.createLinearGradient(-22, 0, -22 - flame, 0);
+    fGrad.addColorStop(0, '#ffffff');
+    fGrad.addColorStop(0.35, '#00f3ff');
+    fGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = fGrad;
+    ctx.beginPath();
+    ctx.moveTo(-20, -9);
+    ctx.lineTo(-20 - flame, 0);
+    ctx.lineTo(-20, 9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wings
+    ctx.fillStyle = '#182b5c';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(36, 0);
+    ctx.lineTo(-14, -26);
+    ctx.lineTo(-24, -14);
+    ctx.lineTo(-18, 0);
+    ctx.lineTo(-24, 14);
+    ctx.lineTo(-14, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Core Hull
+    ctx.fillStyle = '#e0f7ff';
+    ctx.beginPath();
+    ctx.moveTo(42, 0);
+    ctx.lineTo(-8, -11);
+    ctx.lineTo(-16, 0);
+    ctx.lineTo(-8, 11);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit Glow
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.ellipse(8, 0, 10, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Typing Charge Orb on Cannon Nose
+    if (ship.chargeLevel > 0.02) {
+      const orbR = 4 + ship.chargeLevel * 10;
+      const cGrad = ctx.createRadialGradient(42, 0, 1, 42, 0, orbR * 1.8);
+      cGrad.addColorStop(0, '#ffffff');
+      cGrad.addColorStop(0.5, getComboColor(combo));
+      cGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.arc(42, 0, orbR * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 8-point Muzzle Flash
+    if (ship.muzzleFlash > 0) {
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 18;
+      for (let i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.translate(42, 0);
+        ctx.rotate((Math.PI / 4) * i);
+        ctx.fillRect(0, -1.5, 18 * (ship.muzzleFlash / 0.18), 3);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawWingmanDrone(x, y, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    const fl = 9 + Math.sin(performance.now() * 0.04) * 4;
+    ctx.fillStyle = '#00f3ff';
+    ctx.beginPath();
+    ctx.moveTo(-10, -3); ctx.lineTo(-10 - fl, 0); ctx.lineTo(-10, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#182b5c';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(14, 0); ctx.lineTo(-6, -9); ctx.lineTo(-10, 0); ctx.lineTo(-6, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDefenseBarrier(now) {
+    const bx = 155;
+    const hexR = 22;
+    const topY = 74, botY = H - 92;
+    ctx.save();
+    for (let y = topY; y < botY; y += hexR * 1.65) {
+      // Check nearest UFO proximity
+      let proximity = 0;
+      for (const u of ufos) {
+        const dx = u.x - bx;
+        const dy = Math.abs(u.y - y);
+        if (dx < 180 && dy < 95) {
+          proximity = Math.max(proximity, 1 - dx / 180);
+        }
+      }
+      const isBreach = barrierBreachTimer > 0;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.012 + y * 0.05);
+      let stroke = `rgba(0, 243, 255, ${0.14 + pulse * 0.08})`;
+      let lw = 1.2;
+      if (isBreach) {
+        stroke = `rgba(255, 59, 92, ${0.55 + pulse * 0.45})`;
+        lw = 2.2;
+      } else if (proximity > 0) {
+        stroke = `rgba(255, ${Math.round(180 - proximity * 140)}, 60, ${0.35 + proximity * 0.65})`;
+        lw = 1.6 + proximity * 1.2;
+      }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i;
+        const px = bx + Math.cos(ang) * (hexR * 0.65);
+        const py = y + Math.sin(ang) * (hexR * 0.82);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    // Jagged Red Fracture Cracks on Breach
+    if (barrierBreachTimer > 0) {
+      ctx.strokeStyle = `rgba(255, 59, 92, ${Math.min(1, barrierBreachTimer * 2.5)})`;
+      ctx.shadowColor = '#ff3b5c';
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 2.5;
+      barrierCracks.forEach(crack => {
+        ctx.beginPath();
+        crack.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+        ctx.stroke();
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawUFO(u, isLocked) {
+    const nowMs = performance.now();
+
+    // Interceptor Ion Engine Trail (in world space)
+    if (u.type.name === 'Interceptor' && u.trail.length > 1) {
+      ctx.save();
+      for (let i = 1; i < u.trail.length; i++) {
+        const a = i / u.trail.length;
+        ctx.strokeStyle = `rgba(255, 0, 127, ${a * 0.65})`;
+        ctx.lineWidth = a * 7;
+        ctx.beginPath();
+        ctx.moveTo(u.trail[i - 1].x, u.trail[i - 1].y);
+        ctx.lineTo(u.trail[i].x, u.trail[i].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(u.x, u.y);
+
+    // Glow (EMP Stun Cyan Rim Highlight overrides glow)
+    ctx.shadowColor = u.stunTimer > 0 ? '#00f3ff' : u.type.color;
+    ctx.shadowBlur = isLocked || u.stunTimer > 0 ? 26 : 14;
+
+    if (u.type.name === 'Interceptor') {
+      // Sharp Aerodynamic Angular Hull
+      ctx.fillStyle = '#240b2c';
+      ctx.strokeStyle = u.stunTimer > 0 ? '#00f3ff' : '#ff007f';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-u.type.radius * 1.25, 0);
+      ctx.lineTo(u.type.radius * 0.4, -u.type.radius * 0.65);
+      ctx.lineTo(u.type.radius * 1.1, -u.type.radius * 0.25);
+      ctx.lineTo(u.type.radius * 0.65, 0);
+      ctx.lineTo(u.type.radius * 1.1, u.type.radius * 0.25);
+      ctx.lineTo(u.type.radius * 0.4, u.type.radius * 0.65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(-4, 0, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (u.type.name === 'Heavy') {
+      // Armored Cruiser + Rotating Hexagonal Energy Shield
+      ctx.save();
+      ctx.rotate(u.shieldAngle);
+      ctx.strokeStyle = 'rgba(199, 125, 255, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i;
+        const r = u.type.radius + 10;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        else ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(200, 170, 255, 0.32)';
+      ctx.beginPath();
+      ctx.arc(0, -7, u.type.radius * 0.56, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#1b1138';
+      ctx.strokeStyle = u.stunTimer > 0 ? '#00f3ff' : u.type.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u.type.radius, u.type.radius * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (u.type.name === 'Quantum') {
+      // Radiant Gold Saucer + Rotating Golden Halo Ring
+      ctx.save();
+      ctx.rotate(-u.shieldAngle * 1.4);
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.8)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, u.type.radius + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = 'rgba(255, 235, 160, 0.45)';
+      ctx.beginPath();
+      ctx.arc(0, -6, u.type.radius * 0.55, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#2d2007';
+      ctx.strokeStyle = u.stunTimer > 0 ? '#00f3ff' : '#ffd166';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u.type.radius, u.type.radius * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Classic Scout with Pulsing Plasma Core
+      ctx.fillStyle = 'rgba(200, 245, 255, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, -6, u.type.radius * 0.56, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#101c3d';
+      ctx.strokeStyle = u.stunTimer > 0 ? '#00f3ff' : u.type.color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, u.type.radius, u.type.radius * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const coreR = 4 + Math.sin(nowMs * 0.015 + u.phase) * 1.8;
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Running Lights
+    for (let i = -2; i <= 2; i++) {
+      ctx.fillStyle = (Math.floor(nowMs / 160) + i) % 2 === 0 ? u.type.color : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(i * 9, 1, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Target Lock-On 4-Corner Sci-Fi Reticle
+    if (isLocked) {
+      const r = u.type.radius + 14 + Math.sin(performance.now() * 0.015) * 3;
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 2.2;
+      const c = 10;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.moveTo(sx * r, sy * (r - c));
+        ctx.lineTo(sx * r, sy * r);
+        ctx.lineTo(sx * (r - c), sy * r);
+        ctx.stroke();
+      });
+    }
+
+    ctx.shadowBlur = 0;
+
+    // Word Label Plate
+    const s = Storage.get().settings;
+    const primary = u.mode === 'en' ? u.en.toUpperCase() : u.vi.toUpperCase();
+    const showSub = u.mode === 'en' && s.showMeaningOnUfo && u.vi;
+
+    ctx.font = '800 16px "Segoe UI", sans-serif';
+    const tw = Math.max(ctx.measureText(primary).width + 24, 90);
+    const th = showSub ? 44 : 28;
+    const ly = -u.type.radius - th - 6;
+
+    ctx.fillStyle = 'rgba(5, 10, 28, 0.86)';
+    ctx.strokeStyle = isLocked ? '#ffd166' : u.type.color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2, ly, tw, th, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = u.mode === 'vi' ? '#ffd166' : '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(primary, 0, ly + (showSub ? 14 : th / 2));
+
+    if (showSub) {
+      ctx.font = '600 12px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#8ea9c9';
+      ctx.fillText(u.vi, 0, ly + 32);
+    }
+
+    ctx.restore();
+  }
+
+  // Main Animation Loop
+  let lastTime = performance.now();
+  let fpsFrames = 0, fpsLast = performance.now();
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      const fps = Math.round(fpsFrames / ((now - fpsLast) / 1000));
+      const el = document.getElementById('hudFps');
+      if (el) el.textContent = fps;
+      fpsFrames = 0; fpsLast = now;
+    }
+
+    if (hitStop > 0) {
+      hitStop -= rawDt;
+      return;
+    }
+
+    const timeScale = overdriveTimer > 0 ? 0.35 : 1.0;
+    const dt = rawDt * timeScale;
+    if (overdriveTimer > 0) overdriveTimer = Math.max(0, overdriveTimer - rawDt);
+
+    // Clear Space Background
+    ctx.fillStyle = '#050816';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (shakeTime > 0) {
+      shakeTime -= rawDt;
+      ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
+    }
+
+    // Nebulae (+ Cosmic Nebula Storm surge on Level-Up / Milestones)
+    if (nebulaStormTimer > 0) nebulaStormTimer = Math.max(0, nebulaStormTimer - rawDt);
+    const stormBoost = nebulaStormTimer > 0 ? 1 + Math.sin(now * 0.01) * 0.35 + 0.5 : 1;
+    nebulae.forEach((n, ni) => {
+      const ox = nebulaStormTimer > 0 ? Math.cos(now * 0.002 + ni) * 28 : 0;
+      const oy = nebulaStormTimer > 0 ? Math.sin(now * 0.002 + ni) * 20 : 0;
+      const g = ctx.createRadialGradient(n.x * W + ox, n.y * H + oy, 10, n.x * W + ox, n.y * H + oy, n.r * stormBoost);
+      g.addColorStop(0, n.color);
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    });
+
+    // Dynamic Ambient Lighting / Bloom (Additive 'lighter' blending)
+    if (ambientLights.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ambientLights = ambientLights.filter(al => {
+        al.life -= rawDt;
+        const a = Math.max(0, al.life / al.maxLife) * 0.42;
+        const g = ctx.createRadialGradient(al.x, al.y, 4, al.x, al.y, al.radius);
+        g.addColorStop(0, al.color);
+        g.addColorStop(1, 'transparent');
+        ctx.globalAlpha = a;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(al.x, al.y, al.radius, 0, Math.PI * 2);
+        ctx.fill();
+        return al.life > 0;
+      });
+      ctx.restore();
+    }
+
+    // Floating Glowing Space Dust
+    spaceDust.forEach(d => {
+      d.x += d.vx * currentWarp * rawDt;
+      d.y += d.vy * rawDt;
+      if (d.x < 0) { d.x = W; d.y = Math.random() * H; }
+      if (d.y < 0) d.y = H;
+      if (d.y > H) d.y = 0;
+      ctx.fillStyle = `rgba(140, 225, 255, ${d.alpha})`;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Distant Ringed Planet
+    planetAngle += rawDt * 0.15;
+    ctx.save();
+    ctx.translate(W * 0.82, H * 0.24);
+    const pGrad = ctx.createRadialGradient(-16, -16, 6, 0, 0, 48);
+    pGrad.addColorStop(0, '#5a3ec8');
+    pGrad.addColorStop(1, '#120a2e');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.rotate(0.35 + Math.sin(planetAngle) * 0.05);
+    ctx.strokeStyle = 'rgba(0, 243, 255, 0.32)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 84, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Parallax Starfield + Smooth Dynamic Warp Speed (Acceleration & Space Braking)
+    const targetWarp = running && combo >= 5 ? Math.min(4.0, 1 + (combo - 4) * 0.25) : 1.0;
+    const warpLerp = targetWarp > currentWarp ? 2.2 : 3.6;
+    currentWarp += (targetWarp - currentWarp) * Math.min(1, rawDt * warpLerp);
+    const warp = currentWarp + (nebulaStormTimer > 0 ? 1.2 : 0);
+
+    stars.forEach(st => {
+      st.x -= st.z * 26 * warp * rawDt;
+      if (st.x < 0) { st.x = W; st.y = Math.random() * H; }
+      const alpha = 0.45 + 0.55 * Math.sin(now * 0.003 + st.tw);
+      ctx.fillStyle = `rgba(220, 245, 255, ${alpha})`;
+      if (warp > 1.35) {
+        ctx.strokeStyle = `rgba(0, 243, 255, ${alpha * 0.72})`;
+        ctx.lineWidth = st.r;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(st.x + st.z * 14 * warp, st.y);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // Shooting Stars
+    if (Math.random() < 0.012) {
+      shootingStars.push({ x: Math.random() * W, y: Math.random() * H * 0.4, vx: -520, vy: 220, life: 0.45 });
+    }
+    shootingStars = shootingStars.filter(s => {
+      s.x += s.vx * rawDt; s.y += s.vy * rawDt; s.life -= rawDt;
+      ctx.strokeStyle = `rgba(0, 243, 255, ${s.life * 2})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - s.vx * 0.06, s.y - s.vy * 0.06);
+      ctx.stroke();
+      return s.life > 0;
+    });
+
+    // Asteroids
+    asteroids.forEach(a => {
+      a.x += a.vx * rawDt; a.rot += a.vrot * rawDt;
+      if (a.x < -40) { a.x = W + 40; a.y = Math.random() * H; }
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.rot);
+      ctx.strokeStyle = 'rgba(142, 169, 201, 0.28)';
+      ctx.fillStyle = 'rgba(20, 30, 58, 0.55)';
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6;
+        const rad = a.r * (i % 2 === 0 ? 1 : 0.78);
+        if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Main Menu Hero Floating Ship
+    if (!running && document.getElementById('screen-menu').classList.contains('active')) {
+      drawSpaceship(W / 2, H * 0.45 + Math.sin(now * 0.0025) * 10, 1.35, '#00f3ff');
+    }
+
+    // Active Gameplay Update & Render
+    if (running && !paused) {
+      const s = Storage.get().settings;
+      spawnTimer -= dt;
+      if (spawnTimer <= 0 && queue.length > 0) {
+        spawnUFO();
+        spawnTimer = s.spawnRate;
+      }
+
+      // Ship smooth movement, recoil & charge decay
+      ship.y += (ship.targetY - ship.y) * Math.min(1, rawDt * 8);
+      ship.recoil *= Math.pow(0.05, rawDt);
+      ship.chargeLevel = Math.max(0, ship.chargeLevel - rawDt * 0.35);
+      if (ship.muzzleFlash > 0) ship.muzzleFlash -= rawDt;
+      if (barrierBreachTimer > 0) barrierBreachTimer = Math.max(0, barrierBreachTimer - rawDt);
+
+      // Wingman Drones smooth deploy (Player Level >= 3 OR Combo >= 10)
+      const wantDrones = Storage.get().profile.level >= 3 || combo >= 10;
+      ship.droneDeploy += ((wantDrones ? 1 : 0) - ship.droneDeploy) * Math.min(1, rawDt * 4);
+
+      // Locked UFO detection
+      const typed = document.getElementById('gameInput').value.trim();
+      const locked = getLockedUFO(typed);
+      const lockEl = document.getElementById('hudLockStatus');
+      if (locked) {
+        ship.targetY = locked.y;
+        lockEl.textContent = `🎯 LOCKED ON: ${locked.mode === 'en' ? locked.en.toUpperCase() : locked.vi.toUpperCase()}`;
+        // Dotted Laser-Sight
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ship.x + 40, ship.y);
+        ctx.lineTo(locked.x, locked.y);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        lockEl.textContent = overdriveTimer > 0
+          ? `⚡ OVERDRIVE BULLET-TIME (${overdriveTimer.toFixed(1)}s)`
+          : 'Gõ từ tiếng Anh trên bất kỳ UFO nào và nhấn Enter để bắn!';
+      }
+
+      // Draw Hexagonal Energy Defense Barrier
+      drawDefenseBarrier(now);
+
+      // Update & Draw UFOs
+      for (let i = ufos.length - 1; i >= 0; i--) {
+        const u = ufos[i];
+        if (u.stunTimer > 0) u.stunTimer = Math.max(0, u.stunTimer - rawDt);
+        const stunMul = u.stunTimer > 0 ? 0.2 : 1.0;
+        u.x -= u.vx * stunMul * dt;
+        u.y = u.baseY + Math.sin(now * 0.003 + u.phase) * 14;
+        u.shieldAngle += rawDt * 1.4;
+
+        // Interceptor Trail
+        if (u.type.name === 'Interceptor') {
+          u.trail.push({ x: u.x + u.type.radius * 0.7, y: u.y });
+          if (u.trail.length > 14) u.trail.shift();
+        }
+        // Quantum Gold Stardust
+        if (u.type.name === 'Quantum' && s.particles && Math.random() < 0.35) {
+          particles.push({
+            x: u.x + (Math.random() - 0.5) * 32, y: u.y + (Math.random() - 0.5) * 18,
+            vx: 20 + Math.random() * 25, vy: (Math.random() - 0.5) * 20,
+            size: 1.8 + Math.random() * 1.8, color: '#ffd166', kind: 'spark',
+            rot: 0, vrot: 0, life: 0.45, maxLife: 0.45
+          });
+        }
+
+        drawUFO(u, locked && locked.id === u.id);
+
+        if (u.x < 155) {
+          ufos.splice(i, 1);
+          missed++;
+          lives = Math.max(0, missLimit - missed);
+          combo = 0;
+          damageFlash = 0.35;
+          barrierBreachTimer = 0.65;
+          barrierCracks = Array.from({ length: 4 }, () => {
+            const pts = [{ x: 155, y: u.y }];
+            let cx = 155, cy = u.y;
+            for (let k = 0; k < 5; k++) {
+              cx += (Math.random() - 0.5) * 26;
+              cy += (Math.random() - 0.5) * 55;
+              pts.push({ x: cx, y: cy });
+            }
+            return pts;
+          });
+          recordLog(u, 'missed');
+          AudioEngine.playWarning();
+          shake(0.28, 9);
+          updateHUD();
+          if (missed >= missLimit) {
+            endGame(false);
+            break;
+          } else if (!queue.length && !ufos.length) {
+            endGame(true);
+            break;
+          }
+        }
+      }
+
+      // Draw Wingman Drones & Player Ship
+      if (ship.droneDeploy > 0.02) {
+        const dx = ship.x - 16 - (1 - ship.droneDeploy) * 40;
+        drawWingmanDrone(dx, ship.y - 46 + Math.sin(now * 0.006) * 5, ship.droneDeploy);
+        drawWingmanDrone(dx, ship.y + 46 + Math.cos(now * 0.006) * 5, ship.droneDeploy);
+      }
+      drawSpaceship(ship.x - ship.recoil, ship.y, 1.0, combo >= 5 ? getComboColor(combo) : null);
+
+      // Typing Charge Homing Sparks
+      chargeSparks = chargeSparks.filter(cs => {
+        cs.life -= rawDt;
+        cs.x += (ship.x + 42 - cs.x) * Math.min(1, rawDt * 18);
+        cs.y += (ship.y - cs.y) * Math.min(1, rawDt * 18);
+        ctx.save();
+        ctx.fillStyle = cs.color;
+        ctx.shadowColor = cs.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(cs.x, cs.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return cs.life > 0;
+      });
+
+      // Overheat Smoke Puffs
+      smokePuffs = smokePuffs.filter(sm => {
+        sm.life -= rawDt;
+        sm.x += sm.vx * rawDt; sm.y += sm.vy * rawDt; sm.r += 12 * rawDt;
+        ctx.save();
+        ctx.fillStyle = `rgba(140, 155, 175, ${Math.max(0, (sm.life / sm.maxLife) * 0.45)})`;
+        ctx.beginPath();
+        ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return sm.life > 0;
+      });
+
+      // EMP Expanding Shockwave Rings
+      empRings = empRings.filter(er => {
+        er.life -= rawDt;
+        const t = 1 - er.life / er.maxLife;
+        ctx.save();
+        ctx.strokeStyle = '#00f3ff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 18;
+        ctx.globalAlpha = Math.max(0, (1 - t) * 0.85);
+        ctx.lineWidth = 6 * (1 - t);
+        ctx.beginPath();
+        ctx.arc(er.x, er.y, er.r + (er.maxR - er.r) * t, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return er.life > 0;
+      });
+
+      // Plasma Railgun Lasers
+      lasers = lasers.filter(l => {
+        l.life -= rawDt;
+        const a = Math.max(0, l.life / l.maxLife);
+        ctx.save();
+        ctx.strokeStyle = l.color;
+        ctx.shadowColor = l.color;
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = (l.width || 10) * a;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = (l.width ? l.width * 0.35 : 3.5) * a;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.restore();
+        return l.life > 0;
+      });
+
+      // Shockwaves
+      shockwaves = shockwaves.filter(sw => {
+        sw.life -= rawDt;
+        const t = 1 - sw.life / sw.maxLife;
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.lineWidth = 3.5 * (1 - t);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r + (sw.maxR - sw.r) * t, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return sw.life > 0;
+      });
+
+      // Plasma Lightning
+      lightnings = lightnings.filter(lt => {
+        lt.life -= rawDt;
+        ctx.save();
+        ctx.strokeStyle = lt.color;
+        ctx.shadowColor = lt.color;
+        ctx.shadowBlur = 12;
+        ctx.globalAlpha = Math.max(0, lt.life / lt.maxLife);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        lt.pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+        ctx.restore();
+        return lt.life > 0;
+      });
+
+      // Particles
+      particles = particles.filter(p => {
+        p.x += p.vx * rawDt; p.y += p.vy * rawDt;
+        p.vx *= 0.96; p.vy *= 0.96;
+        p.rot += p.vrot * rawDt;
+        p.life -= rawDt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        if (p.kind === 'debris') {
+          ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+        } else if (p.kind === 'hex') {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI * 2 * i) / 6;
+            const px = Math.cos(ang) * p.size * 1.4, py = Math.sin(ang) * p.size * 1.4;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        return p.life > 0;
+      });
+
+      // Digital Dissolve -> Hologram Convergence
+      dissolveParticles = dissolveParticles.filter(dp => {
+        dp.life -= rawDt;
+        const t = 1 - dp.life / dp.maxLife;
+        dp.x += (dp.tx - dp.x) * Math.min(1, rawDt * (6 + t * 14)) + dp.vx * (1 - t) * rawDt;
+        dp.y += (dp.ty - dp.y) * Math.min(1, rawDt * (6 + t * 14)) + dp.vy * (1 - t) * rawDt;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t * 0.7);
+        ctx.font = '800 13px "Segoe UI", sans-serif';
+        ctx.fillStyle = dp.color;
+        ctx.shadowColor = dp.color;
+        ctx.shadowBlur = 8;
+        ctx.fillText(dp.ch, dp.x, dp.y);
+        ctx.restore();
+        return dp.life > 0;
+      });
+
+      // Kill-Triggered Hologram Translation Cards (CRT Scanlines, Glitch Jitter, HUD Brackets & TTS Sync)
+      holograms = holograms.filter(h => {
+        h.life -= rawDt;
+        h.y -= 14 * rawDt;
+        const elapsed = h.maxLife - h.life;
+        const isGlitch = elapsed < 0.35;
+        const gx = isGlitch ? (Math.random() - 0.5) * 7 : 0;
+        const alpha = Math.min(1, h.life * 2.5);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(h.x + gx, h.y);
+
+        ctx.font = '900 20px "Segoe UI", sans-serif';
+        const w1 = ctx.measureText(h.mainText).width;
+        ctx.font = '700 13px "Segoe UI", sans-serif';
+        const w2 = ctx.measureText(h.subText).width;
+        const bw = Math.max(w1, w2, 140) + 46;
+        const bh = 70;
+
+        ctx.fillStyle = 'rgba(6, 14, 36, 0.9)';
+        ctx.strokeStyle = h.color;
+        ctx.shadowColor = h.color;
+        ctx.shadowBlur = 16;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // CRT Horizontal Scanlines
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.06)';
+        for (let sy = -bh / 2 + 4; sy < bh / 2 - 4; sy += 5) {
+          ctx.fillRect(-bw / 2 + 2, sy, bw - 4, 1.5);
+        }
+
+        // Corner HUD Brackets
+        const cLen = 9;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.moveTo(sx * (bw / 2 - 2), sy * (bh / 2 - 2 - cLen));
+          ctx.lineTo(sx * (bw / 2 - 2), sy * (bh / 2 - 2));
+          ctx.lineTo(sx * (bw / 2 - 2 - cLen), sy * (bh / 2 - 2));
+          ctx.stroke();
+        });
+
+        // Animated Equalizer Bars (Synced with TTS speaking state)
+        const eqAmp = TTSEngine.isSpeaking() ? 14 : 4;
+        for (let b = 0; b < 5; b++) {
+          const bhBar = 3 + Math.abs(Math.sin(now * 0.02 + b * 1.15)) * eqAmp;
+          ctx.fillStyle = h.color;
+          ctx.fillRect(-bw / 2 + 12 + b * 4, -bhBar / 2, 2.5, bhBar);
+        }
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 20px "Segoe UI", sans-serif';
+        if (isGlitch) {
+          ctx.fillStyle = 'rgba(255, 0, 127, 0.7)';
+          ctx.fillText(h.mainText, 11, -9);
+          ctx.fillStyle = 'rgba(0, 243, 255, 0.7)';
+          ctx.fillText(h.mainText, 5, -9);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(h.mainText, 8, -9);
+
+        ctx.font = '700 12px "Segoe UI", sans-serif';
+        ctx.fillStyle = h.color;
+        ctx.fillText(h.subText, 8, 15);
+        ctx.restore();
+        return h.life > 0;
+      });
+
+      // Chromatic Aberration RGB Impact Ghost
+      if (chromaticTimer > 0) {
+        chromaticTimer = Math.max(0, chromaticTimer - rawDt);
+        const ca = chromaticTimer / 0.18;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineWidth = 4 * ca;
+        ctx.strokeStyle = `rgba(255, 0, 80, ${ca * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(chromaticOrigin.x - 8 * ca, chromaticOrigin.y, 48 + (1 - ca) * 65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(0, 243, 255, ${ca * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(chromaticOrigin.x + 8 * ca, chromaticOrigin.y, 48 + (1 - ca) * 65, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Pulsing Red Heartbeat Edge Vignette when Lives <= 2
+      if (lives <= 2 && lives > 0) {
+        const beat = 0.22 + 0.18 * Math.abs(Math.sin(now * 0.007));
+        const vGrad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
+        vGrad.addColorStop(0, 'transparent');
+        vGrad.addColorStop(1, `rgba(255, 30, 65, ${beat})`);
+        ctx.fillStyle = vGrad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Score Popups
+      popups = popups.filter(p => {
+        p.y -= 36 * rawDt;
+        p.life -= rawDt;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.font = '900 16px "Segoe UI", sans-serif';
+        ctx.fillStyle = p.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+        return p.life > 0;
+      });
+
+      // Damage Flash Overlay
+      if (damageFlash > 0) {
+        damageFlash -= rawDt;
+        ctx.fillStyle = `rgba(255, 59, 92, ${damageFlash * 0.65})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  if (document.readyState === 'complete') {
+    requestAnimationFrame(loop);
+  } else {
+    window.addEventListener('load', () => requestAnimationFrame(loop));
+  }
+
+  return {
+    start, pause, resume, abortToMenu, submitInput, useHint, triggerOverdrive, onTypingInput,
+    isRunning: () => running,
+    getMatchLog: () => matchLog
+  };
+})();
+
+/* ==========================================================================
+   8. UI CONTROLLER & NAVIGATION
+   ========================================================================== */
+const UI = (() => {
+  let settingsReturnTo = 'menu';
+
+  function show(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById('screen-' + name);
+    if (el) el.classList.add('active');
+
+    if (name === 'menu') ProfileUI.render();
+    if (name === 'vocab') VocabUI.renderDeckSelector();
+    if (name === 'difficulty') MissionUI.updateDeckLabel();
+    if (name === 'settings') SettingsUI.loadToForm();
+    if (name === 'profile') ProfileUI.render();
+    if (name === 'review') ReviewUI.render();
+    if (name === 'ranking') renderRanking();
+    if (name === 'achievements') renderAchievements();
+  }
+
+  function openSettingsFromPause() {
+    settingsReturnTo = 'pause';
+    show('settings');
+  }
+
+  function closeSettings() {
+    const target = settingsReturnTo;
+    settingsReturnTo = 'menu';
+    show(target);
+  }
+
+  function renderRanking() {
+    document.getElementById('rankTiersGrid').innerHTML = RANKS.map(r => `
+      <div class="card" style="text-align:center;">
+        <div style="font-size:1.5rem;font-weight:900;color:var(--gold);">${r.id}</div>
+        <div style="font-size:0.8rem;color:var(--cyan);font-weight:700;">${r.title}</div>
+        <div style="font-size:0.72rem;color:var(--muted);">≥ ${r.min} pts</div>
+      </div>
+    `).join('');
+
+    const hist = Storage.get().history;
+    document.getElementById('historyTableBody').innerHTML = hist.map(h => `
+      <tr>
+        <td>${h.date}</td>
+        <td>${escapeHtml(h.deck)}</td>
+        <td style="color:var(--cyan);font-weight:800;">${h.score.toLocaleString()}</td>
+        <td>${h.acc}%</td>
+        <td><span class="tag tag-gold">${h.rank}</span></td>
+      </tr>
+    `).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Chưa có lịch sử trận đấu.</td></tr>`;
+  }
+
+  function renderAchievements() {
+    const unlocked = Storage.get().achievements;
+    document.getElementById('achievementsGrid').innerHTML = ACHIEVEMENTS.map(a => `
+      <div class="ach-card ${unlocked[a.id] ? 'unlocked' : ''}">
+        <div class="ach-icon">${a.icon}</div>
+        <div>
+          <div style="font-weight:800;color:${unlocked[a.id] ? 'var(--gold)' : 'var(--text)'};">${a.name}</div>
+          <div style="font-size:0.78rem;color:var(--muted);">${a.desc}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function toast(msg, type = 'info') {
+    const box = document.getElementById('toastBox');
+    const d = document.createElement('div');
+    d.className = `toast ${type === 'warn' ? 'warn' : type === 'err' ? 'err' : ''}`;
+    d.textContent = msg;
+    box.appendChild(d);
+    setTimeout(() => d.remove(), 2800);
+  }
+
+  function confirm(title, msg, onOk) {
+    const modal = document.getElementById('confirmModal');
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMsg').textContent = msg;
+    modal.classList.add('active');
+    const okBtn = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+    const cleanup = () => modal.classList.remove('active');
+    okBtn.onclick = () => { cleanup(); onOk(); };
+    cancelBtn.onclick = cleanup;
+  }
+
+  function confirmResetData() {
+    confirm('Reset toàn bộ dữ liệu', 'Xóa sạch điểm số, thành tích, cài đặt và khôi phục bộ từ vựng mặc định?', () => {
+      Storage.reset();
+      SettingsUI.loadToForm();
+      ProfileUI.render();
+      toast('Đã khôi phục dữ liệu mặc định!');
+    });
+  }
+
+  return { show, openSettingsFromPause, closeSettings, toast, confirm, confirmResetData };
+})();
+
+/* ==========================================================================
+   9. UTILITIES & KEYBOARD SHORTCUTS
+   ========================================================================== */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+function escapeJs(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+document.getElementById('gameInput').addEventListener('input', () => {
+  Game.onTypingInput();
+});
+
+document.getElementById('gameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.shiftKey) {
+    e.preventDefault();
+    Game.triggerOverdrive();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    Game.submitInput();
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    Game.useHint();
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && Game.isRunning()) {
+    if (document.getElementById('screen-pause').classList.contains('active')) Game.resume();
+    else if (document.getElementById('screen-game').classList.contains('active')) Game.pause();
+  }
+});
+
+// Initial UI Sync
+ProfileUI.render();
+</script>
+</body>
+</html>
